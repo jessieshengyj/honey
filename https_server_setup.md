@@ -1,14 +1,113 @@
-Deployment Setups: HTTPS Honeypot on AWS EC2This document details the step-by-step procedure used to deploy a secure web server (Honeypot) on an AWS EC2 instance using Apache and Let's Encrypt.1. Infrastructure Setup (AWS)Launching the InstanceAMI: Ubuntu Server 22.04 LTSInstance Type: t2.micro (Free tier eligible)Public IP: 35.90.1.124Security Group ConfigurationTo ensure the server is accessible for both management and web traffic, the following inbound rules were configured:TypeProtocolPort RangeSourcePurposeSSHTCP22My IPSecure management accessHTTPTCP800.0.0.0/0Initial web trafficHTTPSTCP4430.0.0.0/0Secure web trafficNote: Opening Port 80 is critical for Let's Encrypt validation, even if the final site is meant to be for HTTPS.2. DNS ConfigurationDomain: koalaquallacoalla.tech(A random domain name that we have)Two A Records were added to the domain's DNS settings to point the domain to the EC2 instance's IP address.TypeHostValueTTLA@ (Root)35.90.1.1243600Awww35.90.1.1243600Verification: Used nslookup locally to confirm propagation before proceeding.3. Server ConfigurationAfter establishing an SSH connection to the instance (ssh -i "key.pem" ubuntu@35.90.1.124), the following commands were executed to set up the web server.Install Apache Web Server# Update package repositories
+# Deployment Setup: HTTPS Honeypot on AWS EC2
+
+This document details the step-by-step procedure used to deploy a secure web server (honeypot) on an AWS EC2 instance using Apache and Let's Encrypt.
+
+---
+
+## 1. Infrastructure Setup (AWS)
+
+### **Launching the Instance**
+
+* **AMI:** Ubuntu Server 22.04 LTS
+* **Instance Type:** t2.micro (Free tier eligible)
+* **Public IP:** 35.90.1.124
+
+### **Security Group Configuration**
+
+To ensure the server is accessible for both management and web traffic, the following inbound rules were configured:
+
+| Type  | Protocol | Port Range | Source    | Purpose                  |
+| ----- | -------- | ---------- | --------- | ------------------------ |
+| SSH   | TCP      | 22         | My IP     | Secure management access |
+| HTTP  | TCP      | 80         | 0.0.0.0/0 | Initial web traffic      |
+| HTTPS | TCP      | 443        | 0.0.0.0/0 | Secure web traffic       |
+
+**Note:** Opening Port 80 is critical for Let's Encrypt validation, even if the final site is meant to be HTTPS-only.
+
+---
+
+## 2. DNS Configuration
+
+* **Domain:** `koalaquallacoalla.tech` (a random registered domain)
+
+Two A Records were added to point the domain to the EC2 instance's public IP address.
+
+| Type | Host | Value       | TTL  |
+| ---- | ---- | ----------- | ---- |
+| A    | @    | 35.90.1.124 | 3600 |
+| A    | www  | 35.90.1.124 | 3600 |
+
+**Verification:** Used `nslookup` locally to confirm propagation before proceeding.
+
+---
+
+## 3. Server Configuration
+
+After establishing an SSH connection:
+
+```
+ssh -i "key.pem" ubuntu@35.90.1.124
+```
+
+### Install Apache Web Server
+
+```
+# Update package repositories
 sudo apt update -y
 
 # Install Apache
 sudo apt install apache2 -y
 
-# Start and Enable Apache to run on boot
+# Start and enable Apache
 sudo systemctl start apache2
 sudo systemctl enable apache2
-Install Certbot (SSL Tool)Certbot is used to fetch and deploy free SSL certificates from Let's Encrypt.# Install Certbot and the Apache plugin
+```
+
+### Install Certbot (SSL Tool)
+
+Certbot fetches and deploys free SSL certificates from Let's Encrypt.
+
+```
 sudo apt install certbot python3-certbot-apache -y
-4. HTTPS & SSL Certificate ConfigurationThe SSL certificate was generated and installed using the automated Certbot command.sudo certbot --apache
-Configuration Choices:Domains: Entered koalaquallacoalla.tech www.koalaquallacoalla.tech to cover both the root and subdomain.Virtual Host: Selected the default SSL configuration when prompted.Redirect: Selected Option 2 (Redirect) to automatically force all HTTP traffic to HTTPS.Auto-Renewal VerificationLet's Encrypt certificates are valid for 90 days. A dry-run was performed to ensure the auto-renewal timer is active:sudo certbot renew --dry-run
-5. Final VerificationThe deployment was verified by accessing the following URLs:http://koalaquallacoalla.tech -> Automatically redirected to HTTPS.https://koalaquallacoalla.tech -> Loaded securely (Green Padlock).https://www.koalaquallacoalla.tech -> Loaded securely.Note on Raw IP AccessAccessing the server via raw IP (https://35.90.1.124) results in a "Connection Not Private" warning. This is expected behavior as the SSL certificate is issued strictly to the domain name, not the IP address. Which is why we need to direct an owned domain name to the IP to make this a HTTPS web server.
+```
+
+---
+
+## 4. HTTPS & SSL Certificate Configuration
+
+The SSL certificate was generated and installed using:
+
+```
+sudo certbot --apache
+```
+
+### Configuration Choices
+
+* **Domains:** `koalaquallacoalla.tech` and `www.koalaquallacoalla.tech`
+* **Virtual Host:** Selected default SSL config
+* **Redirect:** Chose *Option 2 (Redirect)* so HTTP automatically forwards to HTTPS
+
+### Auto-Renewal Verification
+
+Let's Encrypt certificates last 90 days. To verify auto-renewal:
+
+```
+sudo certbot renew --dry-run
+```
+
+---
+
+## 5. Final Verification
+
+Testing the deployment:
+
+* `http://koalaquallacoalla.tech` → Automatically redirected to HTTPS
+* `https://koalaquallacoalla.tech` → Secure, valid certificate
+* `https://www.koalaquallacoalla.tech` → Secure, valid certificate
+
+### **Note on Raw IP Access**
+
+Accessing the server via IP (`https://35.90.1.124`) shows a *"Connection Not Private"* warning. This is expected:
+SSL certificates are issued for the domain name, **not** the raw IP. A domain must point to the EC2 instance for HTTPS to be valid.
+
+---

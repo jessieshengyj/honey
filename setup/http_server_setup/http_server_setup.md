@@ -55,6 +55,15 @@ Instead of serving the default Apache page, we deployed a multi-page "Fake Corpo
 
 We utilized a script to generate the Welcome, Login, and Registration pages directly on the server:
 
+**Source Code:**
+The full source for the pages can be found here:
+* [index.html](./index.html) - Welcome Page
+* [login.html](./login.html) - Login Page (Captures Passwords)
+* [register.html](./register.html) - Register Page (Captures Fake Identities)
+
+**Installation Script:**
+*(Note: Replace `... [HTML Content ...]` with the actual code from the files linked above)*
+
 ```bash
 # 1. Deploy Welcome Page
 sudo bash -c "cat > /var/www/html/index.html <<EOF

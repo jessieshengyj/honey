@@ -1,0 +1,6 @@
+# AI Collaboration Log
+
+| Date       | Tool | Prompt / Context | Output Summary | Keep / Modify / Discard | Rationale |
+|:-----------| :--- | :--- | :--- | :--- | :--- |
+| 2025-11-27 | Gemini | "How to update HTML of the web server?" | Gave me the command to run and template HTML code. | **Keep** | The generated HTML significantly improved the credibility of the honeypot "trap" compared to the default Apache page. I accepted the multi-page structure to increase the attack surface for credential harvesting. |
+| 2025-11-27 | Gemini | "When creating EC2 on AWS website, do I select SSH from anywhere 0.0.0.0/0 or just my IP?" | Explained the security distinction: SSH (Port 22) should be restricted to "My IP" to prevent brute-force admin attacks, while HTTP (Port 80) must be open to "Anywhere" (0.0.0.0/0) to function as a honeypot. | **Keep** | Validated the security group configuration. Restricting SSH access ensures we don't accidentally get locked out or compromised while setting up the trap, while still allowing the intended traffic on the web port. |

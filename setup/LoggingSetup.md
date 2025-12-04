@@ -90,7 +90,7 @@
     [version, account_id, interface_id, srcaddr != "YOUR_PRIVATE_IPV4_HERE", dstaddr != "-", srcport != "-", dstport != "-", protocol, packets, bytes, start, end, action, log_status]
 
 9.  Set filter name: `EC2VPCFlowLogCloudwatchLambdaFilter`.
-10. Click **Create**.
+10. Click **Start Streaming**.
 
 ## Setup Complete
 

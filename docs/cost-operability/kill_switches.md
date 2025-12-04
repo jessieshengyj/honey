@@ -39,7 +39,7 @@ An AWS Budget has been created in the Billing Console with a threshold of $55.00
 ### Level 2: Manual Panic Button (Cluster Wide)
 In the event of an ethics violation (e.g., inadvertently capturing PII from a minor) or a security breach where the network is compromised, we maintain a master script to immediately terminate the entire cluster.
 
-**Script:** `scripts/emergency_terminate.sh`
+**Script:** [`scripts/emergency_terminate.sh`](../../scripts/emergency_terminate.sh)
 
 ```bash
 #!/bin/bash

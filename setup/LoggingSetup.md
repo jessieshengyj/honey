@@ -52,7 +52,7 @@
     -   Runtime: **Python 3.14**
 4.  Click **Create function**.
 5.  Once created, paste your code into the function
-    (`__insert_code_here` placeholder).
+    (`setup\LambdaCode\LogProcessor.py` placeholder).
 
 ## 6. Add DynamoDB Permissions to Lambda Execution Role
 
@@ -95,8 +95,8 @@
 
 ## Setup Complete
 
-You now have: - EC2 instance running\
-- VPC Flow Logs capturing traffic\
-- CloudWatch receiving logs\
-- Lambda processing logs\
+You now have: - EC2 instance running
+- VPC Flow Logs capturing traffic
+- CloudWatch receiving logs
+- Lambda processing logs
 - DynamoDB storing parsed results

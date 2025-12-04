@@ -83,8 +83,7 @@
 5.  Click **Create → Create Lambda subscription filter**.
 6.  Select your Lambda function (`LambdaProcessLogs`).
 7.  For **Log format**, choose **Amazon VPC Flow Logs**.
-8.  Replace the placeholder with the **Private IPv4** address from
-    earlier.
+8.  Replace the YOUR_PRIVATE_IPVR_HERE below with the **Private IPv4** address from earlier.
 
 ### Subscription Filter Pattern
 

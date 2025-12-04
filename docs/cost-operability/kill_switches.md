@@ -65,15 +65,19 @@ Terminating the EC2 instances stops the compute charges, but **orphan resources*
 * **Risk:** AWS charges for unattached Static IPs ($0.005/hr).
 * **Action:** Run the following command to identify and release unattached IPs:
   ```bash
-  # List unattached IPs
-  aws ec2 describe-addresses --query "Addresses[?AssociationId==null].PublicIp"
-  # Release specific allocation ID
-  aws ec2 release-address --allocation-id <ALLOCATION_ID>
+  # List unattached IPs in Oregon
+  aws ec2 describe-addresses --query "Addresses[?AssociationId==null].PublicIp" --region us-west-2
+
+  # Release specific allocation ID (Copy ID from output above)
+  aws ec2 release-address --allocation-id <ALLOCATION_ID> --region us-west-2
   ```
 ### B. CloudWatch Logs
 * **Risk:** Log storage costs $0.50/GB/month indefinitely.
 * **Action:** After exporting relevant forensic data to local storage, delete the high-volume log groups:
   ```bash
-  # Delete the Apache access logs from CloudWatch
-  aws logs delete-log-group --log-group-name /var/log/apache2/access.log
+  # Delete the VPC Flow Logs group
+  aws logs delete-log-group --log-group-name CloudWatchVPCFlowLogs --region us-west-2
+
+  # Delete the Application Logs group (if configured)
+  aws logs delete-log-group --log-group-name /var/log/apache2/access.log --region us-west-2
   ```

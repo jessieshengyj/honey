@@ -1,6 +1,20 @@
-# capstone-vkjld
+# Honey the Pooh: Cloud-Native Honeypot System
 
-## Directory Structure
+**Honey the Pooh** is a high-interaction **honeypot** designed to mimic vulnerable corporate infrastructure. It captures, aggregates, and analyzes attack traffic across multiple vectors (**SSH, RDP, HTTP, MySQL**) to study threat actor behavior while maintaining strict cost and safety guardrails.
+
+## Overview
+
+The core problem this project addresses is the early detection of internet-wide scanning by adversaries — often the first stage of a multi-stage cyber attack. **Honey the Pooh** automates the collection of this intelligence by deploying scattered **honeypot nodes** that mimic a legitimate corporation ("VKJLD Systems").
+
+### Key Features
+* **Multi-Protocol Traps:** Simulates a full corporate stack by exposing **SSH** (Remote Access), **RDP** (Windows Remote Desktop), **MySQL** (Database), and **HTTP/S** (Web) endpoints on a single consolidated host.
+* **Deceptive UI:** Uses a "Dark Mode" corporate portal and fake employee login screens to encourage credential stuffing attacks.
+* **Canary Tokens:** Provides passive redirect tokens for customers to place in their internal networks; any access triggers an alert via our API Gateway + Lambda pipeline.
+* **Operability Guardrails:** Features automated budget alerts ($55.00/mo cap) and a "Kill Switch" mechanism that can instantly terminate the honeypot infrastructure if costs or ethical boundaries are breached.
+
+The platform relies on a serverless data pipeline (VPC Flow Logs → CloudWatch → Lambda → DynamoDB) to ingest attack data in near real-time, allowing us to generate IP watchlists and trend analysis reports for security teams and researchers.
+
+## Project Structure
 
 ```
 .

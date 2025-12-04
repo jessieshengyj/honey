@@ -20,6 +20,9 @@
     -   **Rule 2**
         -   Type: **All UDP**
         -   Source: **Anywhere**
+    -   **Rule 3 (Optional if pinging desired)**
+        -   Type: **All ICMP - IPV4**
+        -   Source: **Anywhere**
 5.  Click **Save rules**.
 
 ## 3. Record Private IPv4 Address

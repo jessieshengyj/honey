@@ -1,8 +1,7 @@
-# chaos_load_test_notes.md
-
 ## Chaos and Load Test Notes
 
 **System:** Distributed HTTPS Honeypot Network on AWS EC2
+
 **Objective:** Validate that the honeypot instances reliably capture adversarial activity (IP addresses, scan attempts, malformed HTTP traffic) under fault conditions and moderate load while maintaining observability.
 
 ---

@@ -127,7 +127,7 @@ table = dynamodb.Table(table_name)
 def lambda_handler(event, context):
     # Target Lambda name
     target_lambda_name = "LambdaProcessLogs"
-    ip_address = "198.247.0.50"
+    ip_address = "140.247.0.50"
     start = "1764932949"
 
     # Payload to send

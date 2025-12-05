@@ -31,7 +31,7 @@ The platform relies on a serverless data pipeline (VPC Flow Logs → CloudWatch 
 │       └── slo_alert_configuration.md  # Service Level Objective (SLO) alert definitions
 ├── scripts
 │   ├── emergency_terminate.sh          # MASTER KILL SWITCH (Terminates all nodes instantly)
-│   └── setup.sh                        # Initial environment provisioning script
+│   └── setup.sh                        # Automated setup script for MySQL
 └── setup
     ├── http_server_setup
     │   ├── http_server_setup.md        # Guide for deploying the HTTP trap
@@ -39,5 +39,43 @@ The platform relies on a serverless data pipeline (VPC Flow Logs → CloudWatch 
     │   ├── login.html                  # Fake Login Trap (Credential Harvester)
     │   └── register.html               # Fake Registration Trap
     ├── https_server_setup.md           # SSL/TLS configuration guide
-    └── mysql_server_setup.md           # Database trap configuration
+    ├── mysql_server_setup.md           # Database trap configuration
+    └── ssh-rdp-setup.md                # Configuration for SSH & RDP traps
 ```
+
+## Documentation Index
+
+### System Design Artefacts
+* **Architecture Diagram:** `(Placeholder)`
+* **ADRs (Decision Records):** `(Placeholder)`
+
+### Clause → Control → Test & Ethics
+* **Ethics Ledger:** `(Placeholder)`
+* **Guardrails & Telemetry Matrix:** `(Placeholder)`
+* **Red-Bar Tests:** `(Placeholder)`
+
+### Reliability Evidence
+* **Chaos & Load Test Notes:** [`docs/reliability-scaling/chaos_load_test_notes.md`](docs/reliability-scaling/chaos_load_test_notes.md)
+* **Idempotency Plan:** [`docs/reliability-scaling/idempotency_plan.md`](docs/reliability-scaling/idempotency_plan.md)
+* **SLO & Alert Configuration:** [`docs/reliability-scaling/slo_alert_configuration.md`](docs/reliability-scaling/slo_alert_configuration.md)
+* **Disaster Recovery (DR) Runbook:** [`docs/reliability-scaling/dr_runbook.md`](docs/reliability-scaling/dr_runbook.md)
+
+### Cost & Operability
+* **Cost Model (Idle vs. Surge):** [`docs/cost-operability/cost-model.md`](docs/cost-operability/cost-model.md)
+* **Kill Switches & Back-Pressure:** [`docs/cost-operability/kill_switches.md`](docs/cost-operability/kill_switches.md)
+* **Incident Response Playbook:** `(Placeholder)`
+
+### AI Collaboration
+* **AI Collaboration Log:** [`docs/ai_collaboration_log.md`](docs/ai_collaboration_log.md)
+
+## Setup
+
+### Service Configuration
+Follow the specific guides below to configure each service.
+
+| Service | Configuration Guide | Description |
+| :--- | :--- | :--- |
+| **HTTP (Web)** | [`setup/http_server_setup/http_server_setup.md`](setup/http_server_setup/http_server_setup.md) | Deploys the "Dark Mode" corporate login portal. |
+| **HTTPS (SSL)** | [`setup/https_server_setup.md`](setup/https_server_setup.md) | Configures SSL certificates for port 443. |
+| **MySQL (DB)** | [`setup/mysql_server_setup.md`](setup/mysql_server_setup.md) | Sets up the fake employee database and honeypot users. |
+| **SSH & RDP** | [`setup/ssh-rdp-setup.md`](setup/ssh-rdp-setup.md) | Configures remote access traps and banners. |

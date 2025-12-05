@@ -1,101 +1,101 @@
-# idempotency_plan.md
-
 # Idempotency Plan
 
-**System:** Distributed HTTPS Honeypot on AWS EC2
-**Goal:** Ensure that repeated deployments, restarts, and log-export operations do not create duplicated logs, overwrite valid configurations, or break the honeypot’s behavior.
+**System:** Distributed EC2 Honeypot with Centralized Log Aggregation (Flow Logs + CloudWatch + Lambda + DynamoDB)
+
+**Goal:** Ensure that repeated deployments, instance restarts, or log‑processing retries never create duplicate records, corrupt state, or break data integrity across the ingestion pipeline.
 
 ---
 
 ## 1. What Must Be Idempotent
 
-The honeypot relies on predictable, repeatable behavior to ensure reliability of attacker IP collection. The following components must be idempotent:
+Because attacker IP collection depends on consistent, non‑duplicated event ingestion, the following components must be explicitly idempotent:
 
-### 1.1 Instance Bootstrapping
+### 1.1 EC2 Honeypot Instances
 
-When an EC2 honeypot instance restarts, the user-data script should:
+When an instance is created or rebooted, its bootstrap behavior must:
 
-* Install Apache **only if not installed**
-* Enable services **only if not already enabled**
-* Register TLS renewal timers just once
-* Start log exporter without duplicating processes
+* Install required packages **only if missing**
+* Configure the honeypot endpoint once (no duplicate config files)
+* Start the listener consistently without spawning multiple processes
+* Emit normal network activity so Flow Logs capture scans reliably
 
-### 1.2 Log Export Pipeline
+### 1.2 VPC Flow Logs → CloudWatch Logs
 
-Log exporter must avoid:
+AWS Flow Logs inherently avoid duplicates at the source, but idempotency is required during processing:
 
-* Uploading the same log file twice
-* Deleting logs before confirming upload
-* Creating duplicate instance directories in S3
+* Log groups must not be recreated on redeploy
+* Multiple subscriptions must not be attached to the same Log Group
 
-### 1.3 TLS Renewal
+### 1.3 CloudWatch Subscription → Lambda Processor
 
-Running Certbot repeatedly should not:
+The Lambda processor must be safe to retry:
 
-* Replace existing certificates unnecessarily
-* Wipe configuration files for Apache virtual hosts
+* Duplicate CloudWatch batches must not create duplicate DynamoDB items
+* Lambda execution retries should not overwrite records incorrectly
+* Partial failures should not cause multiple writes of the same event
 
-Certbot and Apache modules are inherently idempotent when invoked with the correct flags.
+### 1.4 DynamoDB Storage Layer
+
+To preserve log integrity:
+
+* IP events must be written exactly once per unique flow event
+* Partition key must enforce uniqueness even under retries
 
 ---
 
 ## 2. Idempotent Patterns Used
 
-### Pattern A: File Existence Checks
+### Pattern A: Hash‑Based or Deterministic IDs in DynamoDB
 
-Before performing installation or configuration, scripts use:
+Each processed flow record is written using a primary key derived from stable, unique fields (src address, dst port, timestamp). Reprocessing the same CloudWatch payload results in the same key → same item → no duplication.
 
-```
-if [ ! -f /etc/apache2/sites-enabled/honeypot.conf ]; then
-    # configure vhost
-fi
-```
+### Pattern B: Lambda Retry Safety via Conditional Writes
 
-This prevents duplicate vhost definitions or multiple Certbot rewrites.
-
-### Pattern B: Systemd Unit Guarding
-
-Log-export service uses:
+DynamoDB operations use:
 
 ```
-ExecStartPre=/usr/bin/test -f /var/run/honeypot_exporter.lock || /usr/bin/touch /var/run/honeypot_exporter.lock
+ConditionExpression: "attribute_not_exists(event_id)"
 ```
 
-Ensures only one exporter runs at a time.
+This ensures that if a retry occurs, the write is skipped rather than duplicated.
 
-### Pattern C: S3 Sync Integrity
+### Pattern C: Deployment Idempotency via CloudFormation Guards
 
-Log uploads use `aws s3 sync` rather than raw `cp`:
+Infrastructure definitions ensure:
 
-* Automatically skips unchanged files
-* Eliminates risk of re-uploading identical logs
+* Log Groups are created once
+* Subscriptions use explicit ARNs to avoid multiple attachments
+* Lambda versions are updated without recreating data paths
 
-### Pattern D: Stateless Web Layer
+### Pattern D: Stateless EC2 Honeypots
 
-The honeypot does not maintain user state or a database. Idempotency is significantly easier because each request results in a pure log append.
+The EC2 instances do not persist attacker metadata locally. All observed activity is captured through VPC Flow Logs, making the honeypot completely stateless and easy to redeploy safely.
 
 ---
 
 ## 3. Idempotency Test Scenarios
 
-| Scenario                         | Expected Idempotent Outcome                                                                  |
-| -------------------------------- | -------------------------------------------------------------------------------------------- |
-| Re-running user-data script      | No duplicated Apache installation; no new vhost files created; log exporter restarts cleanly |
-| Certbot invoked twice            | Certificate remains unchanged unless expired; config stable                                  |
-| EC2 reboot                       | Logs preserved; exporter resumes without duplicating uploads                                 |
-| Running `aws s3 sync` repeatedly | Identical files skipped; no override of valid older logs                                     |
+| Scenario                                  | Expected Idempotent Outcome                                                      |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| Re‑deploying infrastructure               | No duplicate subscriptions or log groups created                                 |
+| EC2 instance reboot                       | Honeypot endpoint behaves the same; Flow Logs continue without duplicated events |
+| CloudWatch → Lambda retry                 | DynamoDB write skipped if event already processed                                |
+| Lambda receives the same batch twice      | Same deterministic event_id results in no duplicate DB rows                      |
+| DynamoDB throttling and automatic retries | Conditional writes prevent double‑inserts                                        |
 
 ---
 
 ## 4. Evidence Sources
 
-* Apache virtual host file timestamps (showing no duplicate creations)
-* S3 bucket listings with no repeated filenames
-* Journalctl logs showing single exporter process
-* Certbot logs confirming no repeated issuance
+Evidence shown in the final repo/video:
+
+* DynamoDB table screenshot with unique event_id keys
+* Logs from Lambda showing conditional write failures (expected on retries)
+* Infrastructure state commit history confirming stable, non‑duplicated resources
+* CloudWatch Logs showing identical batches processed without duplication in DB
 
 ---
 
 ## 5. Summary
 
-Through installation guards, systemd protections, and sync-based log export, the honeypot achieves idempotent behavior across restarts and redeployments. This ensures log integrity and predictable recovery during chaos events, restarts, or scaling experiments.
+Through deterministic keys, conditional writes, and stateless infrastructure, the system ensures repeatable and safe behavior across deploys, retries, and failures. The ingestion pipeline guarantees each attacker flow event is processed exactly once, maintaining integrity for analysis and for chaos‑testing scenarios.

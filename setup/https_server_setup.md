@@ -28,7 +28,7 @@ To ensure the server is accessible for both management and web traffic, the foll
 
 ## 2. DNS Configuration
 
-* **Domain:** `koalaquallacoalla.tech` (a random registered domain)
+* **Domain:** `koalaquallacoalla.tech` (a random registered domain). If you are following this doc to setup your own instance, you need to have access to a different domain name. 
 
 Two A Records were added to point the domain to the EC2 instance's public IP address.
 

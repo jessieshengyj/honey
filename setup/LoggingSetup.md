@@ -95,7 +95,55 @@
 9.  Set filter name: `EC2VPCFlowLogCloudwatchLambdaFilter`.
 10. Click **Start Streaming**.
 
+
+## 9. Daily Aggregator Dynamo DB Setup
+1.  Navigate to **DynamoDB**.
+2.  Click **Create table**.
+3.  Configure:
+    -   **Table name:** `AggregatedLogData`
+    -   **Partition key:** `srcaddr`
+    -   **Partition key:** `dstport`
+4.  Click **Create table**.
+
+## 10. Daily Aggregator Setup
+1. In the console go to lambda --> Create Function
+2. Name it (We will refer to it as DailyAggregator)
+3. Set the runtime to Python 3.14 (or latest if newer version is desired).
+4. Paste the code from  [AggregateLogs.py](./LambdaCode/AggregateLogs.py) into lambda function
+5. Under configuration -> General Configuration -> Click Edit
+6. Change the Timeout to be 15 min
+7. Click save
+
+
+## 11. Add DynamoDB Permissions to Lambda Execution Role
+
+1.  Go to the **Configuration** tab → **Permissions**.
+2.  Click the **Execution Role name**.
+3.  Click **Add permissions → Create inline policy**.
+4.  For the service, choose **DynamoDB**.
+5.  Select **All DynamoDB actions**.
+6.  For resources, select **All**.
+7.  Name the policy (e.g., `AllowDynamoDBAccess`).
+8.  Save the policy.
+
+## 12. Event Bridge Scheduler 
+1. In the console go to Event Bridge. -> Schedules -> Click Create Schedule
+2. Enter the schedule name as desired (We will refer to it as DailyLambdaTrigger)
+3. For Schedule Patter select Recurring Schedule
+4. For Schedule type select Rate-Based schedule
+5. Set the Rate Expression to 1 days
+6. Set Flexible time window to 15 minutes (can be shorter if desired)
+7. Leave Timeframe blank
+8. Click next
+9. Select Lambda as the Target Detail
+10. Under invoke specify the weekly aggregator lambda function
+11. Click Skip to Review and create schedule
+12. Scroll to bottom and click create schedule
+
+
 ## Setup Complete
+
+
 
 You now have: - EC2 instance running
 - VPC Flow Logs capturing traffic

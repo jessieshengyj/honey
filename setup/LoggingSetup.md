@@ -136,7 +136,7 @@
 7. Leave Timeframe blank
 8. Click next
 9. Select Lambda as the Target Detail
-10. Under invoke specify the weekly aggregator lambda function
+10. Under invoke specify the daily aggregator lambda function
 11. Click Skip to Review and create schedule
 12. Scroll to bottom and click create schedule
 

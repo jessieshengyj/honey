@@ -55,7 +55,7 @@
     -   Runtime: **Python 3.14**
 4.  Click **Create function**.
 5.  Once created, paste the code into the lambda function
-    [Lambda Code Here](./LambdaCode/LogProcessor.py)
+    [Lambda Code Here](lambda_code/LogProcessor.py)
 
 ## 6. Add DynamoDB Permissions to Lambda Execution Role
 
@@ -109,7 +109,7 @@
 1. In the console go to lambda --> Create Function
 2. Name it (We will refer to it as DailyAggregator)
 3. Set the runtime to Python 3.14 (or latest if newer version is desired).
-4. Paste the code from  [AggregateLogs.py](./LambdaCode/AggregateLogs.py) into lambda function
+4. Paste the code from  [AggregateLogs.py](lambda_code/AggregateLogs.py) into lambda function
 5. Under configuration -> General Configuration -> Click Edit
 6. Change the Timeout to be 15 min
 7. Click save

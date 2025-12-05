@@ -194,3 +194,40 @@ If forecast nears $55, escalate to SEV-1.
 - Export only allowed fields.
 - Delete raw log groups immediately.
 - Document findings in /forensics/incident-YYYYMMDD.md.
+
+
+## 7. Post-Incident Recovery
+
+### Rebuild the Honeypot
+
+1. Re-deploy EC2 instance from IaC or AMI.
+2. Re-attach IAM roles, EBS disk, security groups.
+3. Re-enable Lambda subscription filters.
+4. Recreate CloudWatch log groups with lifecycle rules.
+5. Recreate DynamoDB TTL settings.
+6. Run health checks:
+- HTTP honeypot responds
+- CloudWatch → Lambda → DynamoDB pipeline functions
+- Kill switch script validated (dry-run)
+
+
+## 8. Root Cause Analysis (RCA)
+
+Within 48 hours:
+- Document severity, trigger, actions taken.
+- Summarize data using approved telemetry (aggregated, non-PII).
+- Identify failure points (technical or process).
+- Update:
+    - Telemetry thresholds
+    - Back-pressure config
+    - Kill switch thresholds
+    - Operational runbooks
+ 
+
+## 9. Continuous Improvement
+
+Every month:
+- Validate Budget Alert is still active.
+- Test kill switch script using a dry-run.
+- Confirm CloudWatch lifecycle rules purge logs weekly.
+- Reassess cost model assumptions.

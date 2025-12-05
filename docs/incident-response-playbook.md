@@ -47,3 +47,150 @@ Incidents covered include:
 - Lambda CloudWatch Error Alarms → SEV-2
 - EC2 CPU > 90% for 10 min → SEV-2
 - IAM anomalous activity → SEV-1
+
+## 4. Triage Workflow
+
+### Step 1 - Validate the Incident
+
+Confirm via:
+- AWS CloudWatch dashboards
+- DynamoDB metrics
+- EC2 system logs
+- Budget alert emails
+- Telemetry dashboard (latency + aggregated patterns)
+
+### Step 2 - Classify Severity
+
+Use Severity table (Section 2).
+
+### Step 3 - Determine Response Path
+
+| Condition                              | Action                               |
+| -------------------------------------- | ------------------------------------ |
+| **Threat to cost / ethics / security** | Execute **Kill Switch**              |
+| High-volume attack but safe            | Apply **back-pressure** + monitoring |
+| Service degradation                    | Troubleshoot & stabilize             |
+| Non-issue                              | Document & close                     |
+
+## 5. Response Procedures
+
+### 5.1 SEV-1 (Critical): Immediate Cluster Termination
+
+#### Triggers
+
+- AWS Budget forecast > $55/day
+- CloudWatch ingestion > 20 GB/day
+- Evidence of PII collection when it should not be collected
+- EC2 instance compromise or unusual IAM operations
+- Suspicious root-level activity on honeypot nodes
+
+#### Actions
+
+##### (1) Execute the Cluster Kill Switch
+
+Run the script:
+
+```./scripts/emergency_terminate.sh```
+
+##### (2) Release orphaned Elastic IPs
+
+```
+aws ec2 describe-addresses --query "Addresses[?AssociationId==null].AllocationId" --region us-west-2
+aws ec2 release-address --allocation-id <ID> --region us-west-2
+```
+
+##### (3) Delete CloudWatch Log Groups
+
+To stop storage charges:
+
+```
+aws logs delete-log-group --log-group-name CloudWatchVPCFlowLogs --region us-west-2
+aws logs delete-log-group --log-group-name /var/log/apache2/access.log --region us-west-2
+```
+
+##### (4) Export relevant forensic logs
+If ethics are involved:
+- Compress and store locally.
+- Immediately purge cloud copies.
+
+##### (5) Notify stakeholders
+
+
+### 5.2 SEV-2 (High): Surge State / Defensive Operations
+
+#### Triggers
+
+- Attack generates > 5GB logs/day (but <20GB)
+- DynamoDB writes approaching 20M/hr
+- Lambda invocation bursts (but no errors)
+
+#### Actions
+
+##### (1) Engage Back-Pressure (if not already active)
+
+Ensure Apache throttling is applied:
+
+```
+<IfModule mod_ratelimit.c>
+    <Location />
+        SetOutputFilter RATE_LIMIT
+        SetEnv rate-limit 50
+    </Location>
+</IfModule>
+```
+
+##### (2) Validate that logs are being purged immediately
+Confirm Lambda is deleting CloudWatch logs after processing.
+
+##### (3) Monitor Cost Forecast
+If forecast nears $55, escalate to SEV-1.
+
+
+### 5.3 SEV-3 (Medium): Service Degradation
+
+#### Triggers
+
+- EC2 CPU > 80%
+- Small DynamoDB throttling events
+- Latency > 300ms
+
+#### Actions
+
+- Reboot EC2 node if required
+- Validate Apache configuration
+- Validate Lambda concurrency limits
+- Check CloudWatch → DynamoDB pipeline
+
+### 5.4 SEV-4 (Low): Minor Anomalies
+
+#### Examples
+
+- Port scans
+- Low-volume attacks
+- Minor CloudWatch warnings
+
+#### Actions
+
+- Log incident
+- Compare telemetry against baseline
+- No operational intervention required
+
+
+## 6. Forensics Procedures
+
+### What to Preserve
+
+- Aggregated logs (safe, non-PII)
+- Attack metadata (ASN, hashed IPs)
+- Error traces
+- DynamoDB summaries
+
+### What NOT to Preserve
+
+- Full raw logs containing possible PII (per ethics guidelines)
+- Any attacker content that could compromise privacy
+
+### Workflow
+- Export only allowed fields.
+- Delete raw log groups immediately.
+- Document findings in /forensics/incident-YYYYMMDD.md.

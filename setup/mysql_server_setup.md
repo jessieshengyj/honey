@@ -4,7 +4,7 @@
 1. Open the Command Prompt
 2. SSH into EC2 `ssh -i C:\path\to\mysql-key.pem ubuntu@<EC2_PUBLIC_IP>`. If it asks "Are you sure you want to continue connecting?", enter "Yes".
 3. Run `nano setup.sh`
-4. Paste in the template code found [here](scripts/setup.sh).
+4. Paste in the template code found [here](../scripts/setup.sh).
 5. Ctrl+O to save
 6. When it shows: `File Name to Write: setup.sh`, press Enter
 7. Exit using Ctrl+X

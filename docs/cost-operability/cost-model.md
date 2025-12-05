@@ -1,6 +1,6 @@
 # Operational Cost Model: Full Infrastructure
 
-**System:** VKJLD Honeypot Network \
+**System:** Honey the Pooh \
 **Region:** US-West-2 (Oregon) \
 **Currency:** USD \
 **Methodology:** Estimates derived using the [AWS Pricing Calculator](https://calculator.aws/) and official EC2 on-demand rates.

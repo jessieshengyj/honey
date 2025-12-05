@@ -1,75 +1,78 @@
-## Chaos and Load Test Notes
+# Chaos and Load Test Notes
 
-**System:** Distributed HTTPS Honeypot Network on AWS EC2
+**System:** Honeypot using multi‑service EC2 instances (HTTP, HTTPS, SSH, RDP, MySQL) with VPC Flow Logs streamed to CloudWatch, processed by Lambda, and stored in DynamoDB.
 
-**Objective:** Validate that the honeypot instances reliably capture adversarial activity (IP addresses, scan attempts, malformed HTTP traffic) under fault conditions and moderate load while maintaining observability.
+**Objective:** Validate that the honeypot environment reliably captures adversarial IP activity under fault conditions and varied load, and that the logging pipeline (Flow Logs → CloudWatch → Lambda → DynamoDB) remains consistent, observable, and self‑recovering.
 
 ---
 
 ## 1. Chaos Testing (Resilience Validation)
 
-Chaos experiments were designed to verify that the honeypot continues to:
+Chaos experiments focused on validating that the system continues to:
 
-* Serve HTTPS traffic
-* Log attacker IPs consistently
-* Export logs to the central analysis bucket
-* Recover from EC2- or network-level faults without losing data
+* Receive inbound scans across all honeypot services.
+* Generate VPC Flow Logs for all inbound connections.
+* Deliver logs to CloudWatch without significant delay.
+* Trigger the Lambda processor and insert IP events into DynamoDB.
+* Recover gracefully from EC2‑level, network‑level, and pipeline‑level disruptions.
 
-| Scenario                                            | Goal / SLO Validated                                                     | Fault Injection Method                                       | Expected Result / Evidence                                                                                |
-| --------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| **Instance CPU Starvation**                         | Ensure log capture remains functional at 70%+ CPU                        | Stress test using `stress-ng` (CPU workers=4 for 10 minutes) | Access logs continue writing; no gaps in timestamps; journald shows no logger crashes.                    |
-| **Apache Worker Exhaustion**                        | Validate that attacker IPs are still recorded during high request volume | Apache benchmark tool (`ab -n 5000 -c 200`) from another EC2 | Honeypot returns 200/403/404 as expected; all requests generate entries in `/var/log/apache2/access.log`. |
-| **Port 80 Blockage (Simulated Firewall Misconfig)** | Validate Certbot auto-renew fallback and HTTPS stability                 | Temporarily remove port 80 ingress rule                      | HTTPS continues to operate; Certbot renewal attempt logs warning; no data loss.                           |
-| **EC2 Network Disruption**                          | Ensure log export resumes after network return                           | Disable NIC for 30 seconds via `ip link set eth0 down`       | Local logs buffer and flush on network recovery; no missing IP events.                                    |
+| Scenario                        | Goal / Reliability Question                                          | Fault Injection Method                                                 | Expected Result / Evidence                                                                                                      |
+| ------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **EC2 CPU Saturation**          | Do Flow Logs still reach CloudWatch when instance CPU is overloaded? | Apply CPU stress using `stress-ng` for 10 minutes.                     | Flow Logs continue to appear in CloudWatch with no timestamp gaps; Lambda invocation rate remains stable.                       |
+| **SSH/HTTP Service Hang**       | Does IP capture continue even if the service becomes unresponsive?   | Pause/kill the service (e.g., `systemctl stop sshd`).                  | Although the honeypot service stops responding, Flow Logs still record inbound connection attempts; all IPs appear in DynamoDB. |
+| **VPC Flow Log Delivery Delay** | Does the pipeline recover after CloudWatch ingestion lag?            | Temporarily restrict IAM permissions to simulate log‑delivery failure. | Logs queue internally and deliver once permissions restored; Lambda backfills all delayed events.                               |
+| **Network Interface Drop**      | Does the logging pipeline recover after short network loss?          | Disable primary NIC for ~30 seconds (`ip link set eth0 down`).         | Flow Logs resume once network returns; event timestamps show no extended silent period beyond outage window.                    |
+| **Lambda Throttle Simulation**  | Can the pipeline handle concurrency throttling?                      | Reduce Lambda reserved concurrency to 1 for 2 minutes.                 | Retry mechanism successfully processes queued log batches; no dropped DynamoDB items.                                           |
 
-**Key Findings:**
+### Key Findings
 
-* Log capture is durable — even under stress and brief network loss.
-* Access log timestamps remain continuous, providing strong evidence of attacker IP coverage.
-* The honeypot does not require high availability, but the system behaved predictably during injected turbulence.
+* Flow Logs provide highly durable IP event capture even when services crash or EC2 performance degrades.
+* The CloudWatch → Lambda → DynamoDB pipeline is tolerant to temporary delays and recovers automatically.
+* IP intelligence remains complete because logging is done at the VPC level, independent of application uptime.
 
 ---
 
 ## 2. Load Testing (Throughput Validation)
 
-These tests ensure that the honeypot realistically handles spikes of automated scanning.
+Load tests validate that the system remains stable under realistic and stress‑level volumes of automated scanning.
 
-**Load Profiles:**
+### Load Profiles
 
-* **Baseline:** 10–20 RPS (typical background scanning)
-* **Spike:** 200–300 RPS sustained for 3 minutes
-* **Burst:** 800 RPS for 20 seconds
+* **Baseline:** ~5–15 connection attempts per second (typical internet scanning).
+* **Spike:** 150–250 attempts per second for 3 minutes.
+* **Burst:** 600+ attempts per second for 15–20 seconds distributed across HTTP, SSH, and MySQL ports.
 
-**Metrics Observed:**
+### Metrics Observed
 
-* Apache worker usage
-* Access log write latency
-* TLS handshake success rate
-* System CPU and memory
+* Flow Log delivery delay (CloudWatch ingestion latency).
+* Lambda invocation count and duration.
+* DynamoDB write throttle events.
+* EC2 CPU and memory usage.
 
 ### Results Summary
 
-* **No log loss detected:** Every request during load test produced a corresponding access log entry.
-* **TLS remained stable:** No handshake failures during spike or burst periods.
-* **CPU approached 80% under burst**, but the logging subsystem never dropped events.
+* **Zero log loss:** Every inbound connection attempt generated a Flow Log and a DynamoDB entry after processing.
+* **Pipeline stability:** No Lambda timeouts or throttling after reverting to normal concurrency.
+* **DynamoDB sustained writes:** Burst load remained below partition throughput limits.
+* **EC2 impact minimal:** CPU spiked during bursts but did not affect the logging pipeline, which is external to the instance.
 
 ---
 
 ## 3. Evidence Collected
 
-* Apache access logs (with attacker IPs)
-* System metrics snapshots (`top`, `htop` during chaos runs)
-* Certbot renewal logs under restricted-port scenarios
-* Timestamps showing no missing log windows during NIC disable/enable test
+* CloudWatch Flow Log exports confirming continuous timestamps during chaos tests.
+* Lambda execution logs showing retries, batch handling, and successful backfill after throttling.
+* DynamoDB item counts before and after load tests validating completeness.
+* NIC disruption logs demonstrating immediate recovery after network restoration.
 
 ---
 
 ## 4. Conclusions
 
-The honeypot’s purpose is to **observe**, not to remain production-grade highly available. The chaos and load tests confirm:
+The chaos and load tests demonstrate that the honeypot system maintains reliable IP capture even during degraded performance or infrastructure faults.
 
-* Logging is resilient to common operational failures.
-* IP capture is reliable even during degraded performance.
-* The system returns to normal function without intervention.
+* VPC Flow Logs ensure resilience because logging occurs independently of application uptime.
+* The CloudWatch → Lambda → DynamoDB pipeline tolerates delays, throttling, and transient failures.
+* Recovery requires no manual intervention.
 
-This satisfies the reliability and observability expectations for a research-focused distributed honeypot infrastructure.
+These results satisfy the reliability expectations of a distributed honeypot system designed for threat‑intelligence collection rather than strict high availability.

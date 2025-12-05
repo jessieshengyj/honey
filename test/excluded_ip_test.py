@@ -19,7 +19,7 @@ def lambda_handler(event, context):
     ip_address = "<ANY_IP_ADDRESS_IN_EXCLUSION_LIST>"
     start = "1764932949"
 
-    # Payload to send
+    # Payload to send, replace logGroup and subscriptionFilters with CloudWatch logging name and filter respectively
     payload = {
     "messageType": "DATA_MESSAGE",
     "owner": "018252911618",

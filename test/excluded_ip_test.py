@@ -44,7 +44,7 @@ def lambda_handler(event, context):
     # Invoke Lambda synchronously (RequestResponse)
     response = lambda_client.invoke(
         FunctionName=target_lambda_name,
-        InvocationType='RequestResponse',  # Use 'Event' for async
+        InvocationType='RequestResponse',
         Payload=json.dumps(actual_payload)
     )
 

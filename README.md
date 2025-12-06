@@ -95,6 +95,6 @@ Follow the specific guides below to configure each service.
 | :--- | :--- | :--- |
 | **HTTP (Web)** | [`setup/http_server_setup/http_server_setup.md`](setup/http_server_setup/http_server_setup.md) | Deploys the "Dark Mode" corporate login portal. |
 | **HTTPS (SSL)** | [`setup/https_server_setup.md`](setup/https_server_setup.md) | Configures SSL certificates for port 443. |
-| **Logging Pipeline** | [`setup/logging_setup.md`](setup/logging_setup.md) | Sets up EC2, VPC Flow Logs, Lambda processors, and DynamoDB. |
+| **Logging & Aggregation Lambda** | [`setup/logging_setup.md`](setup/logging_setup.md) | Sets up EC2, VPC Flow Logs, Lambda processors, and DynamoDB. |
 | **MySQL (DB)** | [`setup/mysql_server_setup.md`](setup/mysql_server_setup.md) | Sets up the fake employee database and honeypot users. |
 | **SSH & RDP** | [`setup/ssh-rdp-setup.md`](setup/ssh-rdp-setup.md) | Configures remote access traps and banners. |

@@ -6,7 +6,7 @@
 3. Set name to LambdaEditEnvVar.
 4. Set runtime to Python 3.14.
 5. Click **Create function**.
-6. Deploy code from [here](../LambdaCode/edit_env_var.py).
+6. Deploy code from [edit_env_var.py](../LambdaCode/edit_env_var.py).
 
 ## Set up permissions
 1. Go to **Configuration** tab.

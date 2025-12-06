@@ -15,7 +15,7 @@ Test Lambda Setup: [test_lambda_setup.md](../../setup/test_lambda_setup.md)
 |--------|-------------------|----------------------|
 | Maintain an exclusion list preventing writes for known-legitimate IPs. | Lambda compute (ingestion path) | Exclusion list stored in Lambda environment variable. |
 | When exclusion list changes, purge previously ingested records for those IPs during daily aggregation. | Lambda compute (scheduled daily) | It loads the current exclusion list from the parsing Lambda’s environment variable, scans DynamoDB for matching `srcaddr`, and deletes those records. |
-| Update exclusion list via a dedicated management Lambda. | Lambda invocation | The *exclusion-list management Lambda* accepts a list of IPs, and updates the parsing Lambda's environment variable. This avoids editing the ingestion Lambda directly and centralizes change control. |
+| Update exclusion list via a dedicated management Lambda. | Lambda invocation | The *exclusion-list management Lambda* accepts a list of IPs, and updates the parsing Lambda's environment variable. This avoids editing the ingestion Lambda directly and centralizes change control. Setup found in [exclusion_list_setup_instructions.md](../../setup/exclusion_list_setup_instructions.md) |
 
 ### 3. Write the Failing Test (Red Bar)
 Go to [excluded_ip_test.py](../../test/excluded_ip_test.py)

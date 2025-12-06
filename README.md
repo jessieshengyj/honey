@@ -89,7 +89,7 @@ The platform relies on a serverless data pipeline (VPC Flow Logs → CloudWatch 
 ### Cost & Operability
 * **Cost Model (Idle vs. Surge):** [`docs/cost-operability/cost-model.md`](docs/cost-operability/cost-model.md)
 * **Kill Switches & Back-Pressure:** [`docs/cost-operability/kill_switches.md`](docs/cost-operability/kill_switches.md)
-* **Incident Response Playbook:** `(Placeholder)`
+* **Incident Response Playbook:** [`docs/cost-operability/incident_response_playbook.md`](docs/cost-operability/incident_response_playbook.md)
 
 ### AI Collaboration
 * **AI Collaboration Log:** [`docs/ai_collaboration_log.md`](docs/ai_collaboration_log.md)

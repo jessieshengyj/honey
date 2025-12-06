@@ -55,7 +55,7 @@
     -   Runtime: **Python 3.14**
 4.  Click **Create function**.
 5.  Once created, paste the code into the lambda function
-    [Lambda Code Here](lambda_code/LogProcessor.py)
+    [LogProcessor.py](lambda_code/LogProcessor.py)
 
 ## 6. Add DynamoDB Permissions to Lambda Execution Role
 

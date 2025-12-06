@@ -72,7 +72,7 @@ The platform relies on a serverless data pipeline (VPC Flow Logs → CloudWatch 
 
 ## Documentation Index
 
-### System Design Artefacts
+### System Design Artifacts
 * **Architecture Diagram:** [`img/ArchitectureDiagram.png`](img/ArchitectureDiagram.png)
 * **ADRs (Decision Records):** [`docs/design-documents/ArchitectureDesignRecord.md`](docs/design-documents/ArchitectureDesignRecord.md)
 * **Trust Model:** [`docs/design-documents/TrustModel.md`](docs/design-documents/TrustModel.md)

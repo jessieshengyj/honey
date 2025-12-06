@@ -1,7 +1,7 @@
 # Honey the Pooh: Cloud-Native Honeypot System
 
 **Honey the Pooh** is a high-interaction **honeypot** designed to mimic vulnerable corporate infrastructure. It captures, aggregates, and analyzes attack traffic across multiple vectors (**SSH, RDP, HTTP/S, MySQL**) to study threat actor behavior while maintaining strict cost and safety guardrails.
-
+ 
 ## Overview
 
 The core problem this project addresses is the early detection of internet-wide scanning by adversaries — often the first stage of a multi-stage cyber attack. **Honey the Pooh** automates the collection of this intelligence by deploying scattered **honeypot nodes** that mimic a legitimate corporation ("VKJLD Systems").

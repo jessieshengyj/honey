@@ -23,7 +23,9 @@ SSH into the EC2 instance. From your local machine (replace <YOUR.EC2.PUBLIC.IP>
 ssh -i my-key.pem ubuntu@<YOUR.PUBLIC.IP>
 ```
 
-**You've now connected to the EC2 instance via SSH. If you would like to connect via RDP, continue with the steps below; otherwise you can stop here.**
+**You've now connected to the EC2 instance via SSH. If you can do so, a malicious actor can try to do so as well.**
+
+**If you would like to connect via RDP, continue with the steps below; otherwise you can stop here.**
 
 In the terminal you were using, it should now say something like `ubuntu@ip-xxx-xxx-xxx-xxx`. Continue using this terminal for the next few steps.
 
@@ -66,7 +68,7 @@ sudo systemctl start xrdp
 Check status of XRDP:
 
 ```
-systemctl status xrdp`
+systemctl status xrdp
 ```
 
 You should get back a long message containing "active (running)."
@@ -94,7 +96,7 @@ In Remote Desktop Connection, enter the public IP address of the EC2 instance (3
 
 When prompted for the username and password, use "ubuntu" as the username (unless you've changed it), and the password you created in step 2 as the password.
 
-**You should now be connected to the EC2 instance via RDP.**
+**You should now be connected to the EC2 instance via RDP. We've configured the RDP port to be exposed, so that malicious actors can try to log in to the honeypot.**
 
 
     

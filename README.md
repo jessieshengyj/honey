@@ -110,4 +110,5 @@ Follow the specific guides below to configure each service.
 | **Logging & Aggregation Lambda** | [`setup/logging_setup.md`](setup/logging_setup.md) | Sets up EC2, VPC Flow Logs, Lambda processors, and DynamoDB. |
 | **MySQL (DB)** | [`setup/mysql_server_setup.md`](setup/mysql_server_setup.md) | Sets up the fake employee database and honeypot users. |
 | **SSH & RDP** | [`setup/ssh-rdp-setup.md`](setup/ssh-rdp-setup.md) | Configures remote access traps and banners. |
+| **Exclusion List Lambda** | [`setup/exclusion_list_setup_instructions.md`](setup/exclusion_list_setup_instructions.md) | Edits Logging Lambda's environment variables. |
 | **Test Lambda** | [`setup/test_lambda_setup.md`](setup/test_lambda_setup.md) | For running red-bar tests. |

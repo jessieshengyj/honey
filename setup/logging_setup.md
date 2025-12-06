@@ -125,6 +125,26 @@
 6.  For resources, select **All**.
 7.  Name the policy (e.g., `AllowDynamoDBAccess`).
 8.  Save the policy.
+9.  Click **Add permission** and then **Create inline policy**. We need another policy.
+10. Switch to JSON format.
+11. Enter
+```
+{
+	"Version": "2012-10-17",
+	"Statement": [
+		{
+			"Effect": "Allow",
+			"Action": [
+				"lambda:GetFunctionConfiguration"
+			],
+			"Resource": <INSERT_ARN_OF_LAMBDA_WITH_ENV_VAR>
+		}
+	]
+}
+```
+12. Click **Next**.
+13. Give a name and save.
+
 
 ## 12. Event Bridge Scheduler 
 1. In the console go to Event Bridge. -> Schedules -> Click Create Schedule

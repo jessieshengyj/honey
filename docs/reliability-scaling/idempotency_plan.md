@@ -45,7 +45,7 @@ To preserve log integrity:
 
 ## 2. Idempotent Patterns Used
 
-### Pattern A: Hash‑Based or Deterministic IDs in DynamoDB
+### Pattern A: Hash‑Based or Determin
 
 Each processed flow record is written using a primary key derived from stable, unique fields (src address, dst port, timestamp). Reprocessing the same CloudWatch payload results in the same key → same item → no duplication.
 
@@ -90,9 +90,12 @@ The EC2 instances do not persist attacker metadata locally. All observed activit
 Evidence shown in the final repo/video:
 
 * DynamoDB table screenshot with unique event_id keys
+    - ![alt text](/img/unique_id_table.png)
 * Logs from Lambda showing conditional write failures (expected on retries)
 * Infrastructure state commit history confirming stable, non‑duplicated resources
 * CloudWatch Logs showing identical batches processed without duplication in DB
+    - The screenshot below illustrates typical CloudWatch batch processing with no duplicate DynamoDB entries:
+    ![alt text](/img/cloudwatch_VPC_flow_log.png)
 
 ---
 

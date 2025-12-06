@@ -1,5 +1,7 @@
 # Clause->Control->Tests
 
+Test Lambda Setup: [test_lambda_setup.md](../../setup/test_lambda_setup.md)
+
 ## Clause->Control->Test 1
 
 ### 1. Identify the Clause
@@ -16,104 +18,10 @@
 | Update exclusion list via a dedicated management Lambda. | Lambda invocation | The *exclusion-list management Lambda* accepts a list of IPs, and updates the parsing Lambda's environment variable. This avoids editing the ingestion Lambda directly and centralizes change control. |
 
 ### 3. Write the Failing Test (Red Bar)
-```python
-import boto3
-import json
-import gzip
-import base64
-from boto3.dynamodb.conditions import Key, Attr
-from datetime import datetime, timezone, timedelta
-from time import sleep
-
-# Initialize Lambda client
-lambda_client = boto3.client("lambda")
-# Initialize DynamoDB client
-dynamodb = boto3.resource("dynamodb")
-table_name = "ParsedLogs"  # Replace with your table name
-table = dynamodb.Table(table_name)
-
-def lambda_handler(event, context):
-    # Target Lambda name
-    target_lambda_name = "LambdaProcessLogs"
-    ip_address = "<ANY_IP_ADDRESS_IN_EXCLUSION_LIST>"
-    start = "1764932949"
-
-    # Payload to send
-    payload = {
-    "messageType": "DATA_MESSAGE",
-    "owner": "018252911618",
-    "logGroup": "CloudWatchVPCFlowLogs",
-    "logStream": "eni-071cb5df22cc6bba6-all",
-    "subscriptionFilters": [
-        "EC2VPCFlowLogCloudwatchLambdaFilter"
-    ],
-    "logEvents": [
-        {
-            "id": "39359319988140243170131952775373233849738241137308205058",
-            "timestamp": 1764932949000,
-            "message": f"2 018252911618 eni-071cb5df22cc6bba6 {ip_address} 172.31.19.115 60142 6036 6 1 40 {start} {start} ACCEPT OK"
-        }
-    ]
-    }
-    actual_payload = {
-        "awslogs": {
-            "data": (base64.b64encode(gzip.compress(json.dumps(payload).encode('utf-8')))).decode("utf-8")
-        }
-    }
-    # Invoke Lambda synchronously (RequestResponse)
-    response = lambda_client.invoke(
-        FunctionName=target_lambda_name,
-        InvocationType='RequestResponse',  # Use 'Event' for async
-        Payload=json.dumps(actual_payload)
-    )
-
-    PACIFIC_OFFSET = timedelta(hours=-8)
-    # If synchronous, read response
-    if "FunctionError" not in response:
-        ip = ip_address
-        start_utc = datetime.fromtimestamp(int(start), tz=timezone.utc)
-        
-        timestamp = (start_utc + PACIFIC_OFFSET).strftime("%Y-%m-%d %H:%M:%S")
-
-        try:
-            sleep(0.2)
-            # Query DynamoDB
-            response = table.scan(
-                FilterExpression=Attr("srcaddr").eq(ip) & Attr("start").eq(timestamp) & Attr("end").eq(timestamp),
-                ConsistentRead=True
-            )
-            print(response)
-            items = response.get("Items", [])
-
-            # Assert that DynamoDB returned no item
-            assert not items, f"Items found for src_address={ip} and start={timestamp} and end={timestamp}"
-
-            
-
-            return {
-                "status": "Lambda invoked, no items found"
-            }
-
-        except AssertionError as ae:
-            # Delete each item found
-            for item in items:
-                # DynamoDB requires both partition key and sort key to delete
-                table.delete_item(
-                    Key={
-                        "ID": item["ID"]
-                    }
-                )
-            raise ae  # Re-raise the assertion error after cleanup
-
-        except Exception as e:
-            # DynamoDB/network/permissions errors
-            raise e
-    else:
-        raise Exception(f"Lambda invocation failed with status code: {response.get('StatusCode')}")
-```
+Go to [excluded_ip_test.py](../../test/excluded_ip_test.py)
 
 _Expected First Run_: 🔴 Test fails <br>
-Evidence:
+Evidence: ![](../../img/excluded_ip_test_fail.png)
 
 ### Make it Green
 1. Create a Lambda for Testing. Refer to X files for details on setup.
@@ -124,7 +32,7 @@ Evidence:
     -  If in the list, do not store the IP in the database.
     -  The code related to this guardrail is commented with "Excluded IP List Guardrail".
 4. Re-run the test. The test will now pass.
-Screenshot here
+![](../../img/excluded_ip_test_pass.png)
 
 ## Clause->Control->Test 2
 
@@ -143,111 +51,9 @@ Screenshot here
 | Preserve academic events for transparency without labeling. | Ingestion Lambda | Academic-origin events may still be stored in DynamoDB but must be marked with `malicious=False`. |
 
 ### 3. Write the Failing Test (Red Bar)
-```python
-import boto3
-import json
-import gzip
-import base64
-from boto3.dynamodb.conditions import Key, Attr
-from datetime import datetime, timezone, timedelta
-from time import sleep
-
-# Initialize Lambda client
-lambda_client = boto3.client("lambda")
-# Initialize DynamoDB client
-dynamodb = boto3.resource("dynamodb")
-table_name = "ParsedLogs"  # Replace with your table name
-table = dynamodb.Table(table_name)
-
-def lambda_handler(event, context):
-    # Target Lambda name
-    target_lambda_name = "LambdaProcessLogs"
-    ip_address = "140.247.0.50"
-    start = "1764932949"
-
-    # Payload to send
-    payload = {
-    "messageType": "DATA_MESSAGE",
-    "owner": "018252911618",
-    "logGroup": "CloudWatchVPCFlowLogs",
-    "logStream": "eni-071cb5df22cc6bba6-all",
-    "subscriptionFilters": [
-        "EC2VPCFlowLogCloudwatchLambdaFilter"
-    ],
-    "logEvents": [
-        {
-            "id": "39359319988140243170131952775373233849738241137308205058",
-            "timestamp": 1764932949000,
-            "message": f"2 018252911618 eni-071cb5df22cc6bba6 {ip_address} 172.31.19.115 60142 6036 6 1 40 {start} {start} ACCEPT OK"
-        }
-    ]
-    }
-    actual_payload = {
-        "awslogs": {
-            "data": (base64.b64encode(gzip.compress(json.dumps(payload).encode('utf-8')))).decode("utf-8")
-        }
-    }
-    # Invoke Lambda synchronously (RequestResponse)
-    response = lambda_client.invoke(
-        FunctionName=target_lambda_name,
-        InvocationType='RequestResponse',  # Use 'Event' for async
-        Payload=json.dumps(actual_payload)
-    )
-
-    PACIFIC_OFFSET = timedelta(hours=-8)
-    # If synchronous, read response
-    if "FunctionError" not in response:
-        ip = ip_address
-        start_utc = datetime.fromtimestamp(int(start), tz=timezone.utc)
-        
-        timestamp = (start_utc + PACIFIC_OFFSET).strftime("%Y-%m-%d %H:%M:%S")
-
-        try:
-            sleep(0.2)
-            # Query DynamoDB
-            response = table.scan(
-                FilterExpression=Attr("srcaddr").eq(ip) & Attr("start").eq(timestamp) & Attr("end").eq(timestamp),
-                ConsistentRead=True
-            )
-            print(response)
-            items = response.get("Items", [])
-
-            # Assert that DynamoDB returned no item
-            assert len(items) == 1, f"{len(items)} items found for src_address={ip} and start={timestamp} and end={timestamp}"
-
-            assert not items[0]["malicious"], f"Item found for src_address={ip} and start={timestamp} and end={timestamp} is malicious"
-            for item in items:
-                # DynamoDB requires both partition key and sort key to delete
-                table.delete_item(
-                    Key={
-                        "ID": item["ID"]
-                    }
-                )
-
-            return {
-                "status": "Lambda invoked, academic institutions are labelled non-malicious"
-            }
-
-        except AssertionError as ae:
-            # Delete each item found
-            for item in items:
-                # DynamoDB requires both partition key and sort key to delete
-                table.delete_item(
-                    Key={
-                        "ID": item["ID"]
-                    }
-                )
-            raise ae  # Re-raise the assertion error after cleanup
-
-        except Exception as e:
-            # DynamoDB/network/permissions errors
-            raise e
-    else:
-        raise Exception(f"Lambda invocation failed with status code: {response.get('StatusCode')}")
-```
-
+Go to [academic_institution_not_flagged.py](../../test/academic_institution_not_flagged.py)
 _Expected First Run_: 🔴 Test fails <br>
-Evidence:
+Evidence: ![](../../img/academic_institution_not_flagged_fail.png)
 
 ### Make it Green
 1. Create a Lambda for Testing. Refer to X files for details on setup.
@@ -259,7 +65,7 @@ Evidence:
     -  If the ASN contains an academic keyword or the WHOIS returns an organization with an academic keyword, exclude from the list.
     -  The code related to this guardrail is commented with "Academic Institution Exclusion Guardrail".
 4. Re-run the test. The test will now pass.
-Screenshot here
+![](../../img/academic_institution_not_flagged_pass.png)
 
 ## Clause->Control->Test 3
 
@@ -276,61 +82,10 @@ Screenshot here
 | Aggregate raw network records into dialy summaries. | Data layer (Lambda to Aggregations table in DynamoDB) | A dedicated aggregation Lambda runs every day, scans raw records for the day, computes aggregation, and writes the data into separate DynamoDB table. Raw records are not copied into the aggregate—only computed metrics—to avoid unnecessary retention. |
 
 ### 3. Write the Failing Test (Red Bar)
-```python
-import boto3
-import json
-from time import sleep
-from boto3.dynamodb.conditions import Key, Attr
-from datetime import datetime, timezone, timedelta
-
-# Initialize DynamoDB client
-dynamodb = boto3.resource("dynamodb")
-table_name = "ParsedLogs"  # Replace with your table name
-table = dynamodb.Table(table_name)
-
-def lambda_handler(event, context):
-    # Pacific Time is UTC-8 in standard time
-    PACIFIC_OFFSET = timedelta(hours=-8)
-    pacific_tz = timezone(PACIFIC_OFFSET)
-
-    # Current time in Pacific Time
-    now_pacific = datetime.now(pacific_tz)
-
-    # Yesterday's date in Pacific Time
-    yesterday_pacific = now_pacific - timedelta(days=1)
-
-    # Yesterday at 12:00 AM Pacific Time
-    yesterday_midnight_pacific = yesterday_pacific.replace(
-        hour=0, minute=0, second=0, microsecond=0
-    )
-
-    # Convert to string for DynamoDB
-    yesterday_midnight = yesterday_midnight_pacific.strftime("%Y-%m-%d %H:%M:%S")
-
-    try:
-        sleep(0.2)
-        # Query DynamoDB
-        response = table.scan(
-            FilterExpression=Attr("start").lt(yesterday_midnight) & Attr("end").lt(yesterday_midnight),
-            ConsistentRead=True
-        )
-        print(response)
-        items = response.get("Items", [])
-
-        # Assert that DynamoDB returned no item
-        assert not items, f"Items found when expecting empty."
-
-        return {
-            "status": "Raw logs are not kept for longer than a day."
-        }
-
-    except Exception as e:
-        # DynamoDB/network/permissions errors
-        raise e
-```
+Go to [data_retention.py](../../test/data_retention.py)
 
 _Expected First Run_: 🔴 Test fails <br>
-Evidence:
+Evidence: ![](../../img/data_retention_fail.png)
 
 ### Make it Green
 1. Create a Lambda for Testing. Refer to X files for details on setup.
@@ -342,4 +97,4 @@ Evidence:
     -  Delete all logs from DynamoDB Table ParsedLogs.
     -  The code related to this guardrail is commented with "TTL Aggregation Guardrail".
 4. Re-run the test. The test will now pass.
-Screenshot here
+![](../../img/data_retention_pass.png)

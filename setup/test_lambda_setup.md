@@ -3,7 +3,7 @@
 ## Create Lambda
 1. Navigate to Lambda.
 2. Click **Create function**.
-3. Set name to LambdaEditEnvVar.
+3. Set name to LambdaTest.
 4. Set runtime to Python 3.14.
 5. Click **Create function**.
 6. Deploy code for any test under `/capstone-vkjld/test/` directory.

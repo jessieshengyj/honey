@@ -20,3 +20,95 @@ This playbook outlines the operational response to events that threaten the **co
 | **SEV-4 (Low)** | **Warning/Observation.** Anomalies that do not impact core data capture. | • **Budget:** Error budget burn \> 20% (7-day window).<br>• **Traffic:** `flowlogs.ingest.count` \> 3x baseline (but \< 20GB cap). | **Monitor** |
 
 -----
+
+## 3\. Detection & Telemetry
+
+### 3.1 Automated Alerts (PagerDuty/Email)
+
+  * **Cost & Budget:** AWS Budget Alert triggers via email when forecast exceeds **$55.00**.
+  * **Pipeline Stalled (P1):** Triggered when `flowlogs.ingest.count` or `dynamodb.write_success` drops to 0.
+  * **Latency (P2):** Triggered when the time from Flow Log timestamp to DynamoDB write exceeds 60 seconds.
+
+### 3.2 Manual Telemetry Checks
+
+If an anomaly is suspected, verify using these metrics defined in `slo_alert_configuration.md`:
+
+  * **Ingestion:** `flowlogs.ingest.count` (CloudWatch)
+  * **Processing:** `lambda.errors` and `lambda.duration.p95` (Lambda)
+  * **Storage:** `dynamodb.throttle_events` (DynamoDB)
+
+-----
+
+## 4\. Response Procedures
+
+### 4.1 SEV-1: Emergency Kill Switch (Cost/Ethics)
+
+**Trigger:** Cost forecast \> $55, Ingestion \> 20GB/day, or Ethics Violation.
+
+**Step 1: Terminate Compute**
+Execute the master kill switch to stop all log generation immediately:
+
+```bash
+./scripts/emergency_terminate.sh
+```
+
+*Note: This script targets instances identified as NODE\_HTTP, NODE\_HTTPS, NODE\_SQL, NODE\_RDP, and NODE\_LOGS.*
+
+**Step 2: Clean Up Orphaned Resources**
+Termination leaves expensive artifacts. You must manually run these commands:
+
+  * **Release Elastic IPs** ($0.005/hr charge):
+    ```bash
+    aws ec2 describe-addresses --query "Addresses[?AssociationId==null].PublicIp" --region us-west-2
+    aws ec2 release-address --allocation-id <ALLOCATION_ID> --region us-west-2
+    ```
+  * **Delete Unattached EBS Volumes**:
+    ```bash
+    aws ec2 describe-volumes --filters Name=status,Values=available --query "Volumes[*].VolumeId" --region us-west-2
+    aws ec2 delete-volume --volume-id <VOLUME_ID> --region us-west-2
+    ```
+  * **Delete CloudWatch Log Groups** ($0.50/GB charge):
+    ```bash
+    aws logs delete-log-group --log-group-name CloudWatchVPCFlowLogs --region us-west-2
+    aws logs delete-log-group --log-group-name /var/log/apache2/access.log --region us-west-2
+    ```
+
+**Step 3: Ethics Purge (If applicable)**
+If the kill switch was triggered by PII ingestion:
+
+  * Manually scan DynamoDB for the affected records.
+  * The raw data retention policy automatically expires data after **24 hours**, but immediate deletion may be required for compliance.
+
+### 4.2 SEV-2: Pipeline Recovery (Data Loss Risk)
+
+**Trigger:** No logs in DynamoDB for \>10 mins or Pipeline Stalled.
+
+**Step 1: Check Flow Logs**
+
+  * Go to VPC → Flow Logs. Verify status is **Active**.
+  * If missing, check IAM role `flowlog-cloudwatch-writer`.
+
+**Step 2: Check Lambda**
+
+  * If `lambda.errors` are high, check IAM policy `lambda-flowlog-processor`.
+  * If throttled, temporarily increase reserved concurrency.
+
+**Step 3: Verify Back-Pressure**
+If the pipeline is overwhelmed by volume (but under the $55 cap), ensure Apache rate limiting is active on the HTTP node to shed load:
+
+  * Check `/etc/apache2/mods-enabled/ratelimit.conf` for `SetEnv rate-limit 50`.
+
+### 4.3 SEV-3: Ethics Correction (False Positive)
+
+**Trigger:** Legitimate academic or engineering traffic is being flagged as malicious.
+
+**Step 1: Update Exclusion Lists**
+
+  * **Engineering IPs:** Update the exclusion list in the Lambda environment variable.
+  * **Academic IPs:** Verify the `srcaddr` against `ipinfo.io` or `rdap.arin.net`. If it belongs to a research institution, add to the academic allowlist.
+
+**Step 2: Re-run Aggregation**
+
+  * The daily aggregator Lambda will purge previously ingested records for IPs added to the exclusion list during the next run.
+
+-----

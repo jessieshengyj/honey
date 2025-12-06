@@ -24,42 +24,46 @@ The platform relies on a serverless data pipeline (VPC Flow Logs → CloudWatch 
 
 ```
 .
-├── README.md                           # This file
+├── README.md                                # This file
 ├── docs
-│   ├── ai_collaboration_log.md         # Record of AI tools used during development
+│   ├── ai_collaboration_log.md              # Record of AI tools used during development
 │   ├── cost-operability
-│   │   ├── cost-model.md               # Detailed AWS pricing breakdown (Idle vs. Surge)
-│   │   ├── kill_switches.md            # Documentation for Emergency Stop protocols
-|   |   └── incident_response...        # Procedures for responding to incidents of different severity levels
-│   ├── guardrails
-│   │   ├── clause-control-test.md      # Mapping of ethical clauses to technical controls
-│   │   ├── ethics_debt_ledger.md       # Ethics debt ledger
-|   |   ├── exclusion_list_setup...     # Instructions for setting up IP exclusion lists
-|   |   └── telemetry_matrix.md         # Outlines what data is collected and what is not
+│   │   ├── cost-model.md                    # Detailed AWS pricing breakdown (Idle vs. Surge)
+│   │   ├── incident_response_playbook.md    # Procedures for responding to incidents
+│   │   └── kill_switches.md                 # Documentation for Emergency Stop protocols
+│   ├── guardrails_and_clause_control_test
+│   │   ├── clause-control-test.md           # Mapping of ethical clauses to technical controls
+│   │   ├── ethics_debt_ledger.md            # Ethics debt ledger
+│   │   └── telemetry_matrix.md              # Outlines what data is collected and what is not
 │   └── reliability-scaling
-│       ├── chaos_load_test_notes.md    # Results from stress testing the logging pipeline
-│       ├── dr_runbook.md               # Disaster Recovery procedures
-│       ├── idempotency_plan.md         # Strategy for consistent deployments
-│       └── slo_alert_configuration.md  # Service Level Objective (SLO) alert definitions
-├── img                                 # Project screenshots and architecture diagrams
+│       ├── chaos_load_test_notes.md         # Results from stress testing the logging pipeline
+│       ├── dr_runbook.md                    # Disaster Recovery procedures
+│       ├── idempotency_plan.md              # Strategy for consistent deployments
+│       └── slo_alert_configuration.md       # Service Level Objective (SLO) alert definitions
+├── img                                      # Project screenshots and architecture diagrams
 ├── scripts
-│   ├── lambda
-│   │   └── edit_env_var.py             # Utility to update Lambda environment variables
-│   ├── emergency_terminate.sh          # MASTER KILL SWITCH (Terminates all nodes instantly)
-│   └── setup.sh                        # Automated setup script for MySQL
-└── setup
-    ├── http_server_setup
-    │   ├── http_server_setup.md        # Guide for deploying the HTTP trap
-    │   ├── index.html                  # Deceptive "VKJLD" Welcome Page
-    │   ├── login.html                  # Fake Login Trap (Credential Harvester)
-    │   └── register.html               # Fake Registration Trap
-    ├── https_server_setup.md           # SSL/TLS configuration guide
-    ├── lambda_code                     # Python scripts for serverless log processing
-    │   ├── AggregateLogs.py            # Daily aggregation logic (Raw -> Aggregated)
-    │   └── LogProcessor.py             # Real-time VPC Flow Log parser
-    ├── logging_setup.md                # Full guide for EC2, VPC Flow Logs & DynamoDB
-    ├── mysql_server_setup.md           # Database trap configuration
-    └── ssh-rdp-setup.md                # Configuration for SSH & RDP traps
+│   ├── emergency_terminate.sh               # MASTER KILL SWITCH (Terminates all nodes instantly)
+│   └── setup.sh                             # Automated setup script for MySQL
+├── setup
+│   ├── exclusion_list_setup_instructions.md # Instructions for setting up IP exclusion lists
+│   ├── http_server_setup
+│   │   ├── http_server_setup.md             # Guide for deploying the HTTP trap
+│   │   ├── index.html                       # Deceptive "VKJLD" Welcome Page
+│   │   ├── login.html                       # Fake Login Trap (Credential Harvester)
+│   │   └── register.html                    # Fake Registration Trap
+│   ├── https_server_setup.md                # SSL/TLS configuration guide
+│   ├── lambda_code                          # Python scripts for serverless log processing
+│   │   ├── AggregateLogs.py                 # Daily aggregation logic (Raw -> Aggregated)
+│   │   ├── LogProcessor.py                  # Real-time VPC Flow Log parser
+│   │   └── edit_env_var.py                  # Utility to update Lambda environment variables
+│   ├── logging_setup.md                     # Full guide for EC2, VPC Flow Logs & DynamoDB
+│   ├── mysql_server_setup.md                # Database trap configuration
+│   ├── ssh-rdp-setup.md                     # Configuration for SSH & RDP traps
+│   └── test_lambda_setup.md                 # Guide for testing the lambda pipeline
+└── test                                     # Red bar tests for guardrail verification
+    ├── academic_institution_not_flagged.py
+    ├── data_retention.py
+    └── excluded_ip_test.py
 ```
 
 ## Documentation Index
@@ -71,9 +75,10 @@ The platform relies on a serverless data pipeline (VPC Flow Logs → CloudWatch 
 * **API/Schema Docs:** `(Placeholder)`
 
 ### Clause → Control → Test & Ethics
-* **Ethics Ledger:** `(Placeholder)`
-* **Guardrails & Telemetry Matrix:** `(Placeholder)`
-* **Red-Bar Tests:** `(Placeholder)`
+* **Guardrails:** [`docs/guardrails_and_clause_control_test/clause-control-test.md`](docs/guardrails_and_clause_control_test/clause-control-test.md) (See section 4. Make it Green for details)
+* **Telemetry Matrix:** [`docs/guardrails_and_clause_control_test/telemetry_matrix.md`](docs/guardrails_and_clause_control_test/telemetry_matrix.md)
+* **Ethics Ledger:** [`docs/guardrails_and_clause_control_test/ethics_debt_ledger.md`](docs/guardrails_and_clause_control_test/ethics_debt_ledger.md)
+* **Red-Bar Tests:** [`test/`](test/)
 
 ### Reliability Evidence
 * **Chaos & Load Test Notes:** [`docs/reliability-scaling/chaos_load_test_notes.md`](docs/reliability-scaling/chaos_load_test_notes.md)

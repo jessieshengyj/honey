@@ -55,7 +55,7 @@ Go to [academic_institution_not_flagged.py](../../test/academic_institution_not_
 _Expected First Run_: 🔴 Test fails <br>
 Evidence: ![](../../img/academic_institution_not_flagged_fail.png)
 
-### Make it Green
+### 4. Make it Green
 1. Create a Lambda for Testing. Refer to X files for details on setup.
 2. Copy the code above for the test.
 3. Add the guardrail implementation to the Lambda processing the logs (LambdaProcessLogs) and the daily aggregator Lambda (DailyAggregator). High-level explanation of the implementation below:

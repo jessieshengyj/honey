@@ -28,7 +28,7 @@ We have implemented two layers of kill switches to address the risk of runaway c
 ### Level 1: Automated Cost Alert (AWS Budgets)
 We rely on AWS Budgets to monitor spending against our defined threshold.
 
-* **Trigger:** Monthly forecasted spend > **$55.00** (Set slightly above our $48.50 baseline).
+* **Trigger:** Monthly forecasted spend > **\$55.00** (Set slightly above our $48.50 baseline).
 * **Action:**
     1.  AWS sends an email alert to the team admin.
     2.  Admin reviews traffic; if the surge is due to a non-valuable attack (e.g., pure DDoS), the instance is terminated.
@@ -59,11 +59,10 @@ aws ec2 terminate-instances --instance-ids $NODE_HTTP $NODE_HTTPS $NODE_SQL $NOD
 ````
 
 ## 3. Residual Resource Cleanup (Post-Termination)
-Terminating the EC2 instances stops the compute charges, but **orphan resources** can continue to accrue costs. The following checklist is executed immediately after the Kill Switch:
-
+Terminating the EC2 instances stops the compute charges, but **orphan resources** can continue to accrue costs. The following **manual cleanup steps must be performed by an admin** immediately after the Kill Switch to remove residual resources:
 ### A. Elastic IPs (EIPs)
-* **Risk:** AWS charges for unattached Static IPs ($0.005/hr).
-* **Action:** Run the following command to identify and release unattached IPs:
+* **Risk:** AWS charges for unattached Static IPs ($0.005/hr) if not released.
+* **Action:** Run the following commands to identify and release unattached IPs in the project region:
   ```bash
   # List unattached IPs in Oregon
   aws ec2 describe-addresses --query "Addresses[?AssociationId==null].PublicIp" --region us-west-2
@@ -71,13 +70,32 @@ Terminating the EC2 instances stops the compute charges, but **orphan resources*
   # Release specific allocation ID (Copy ID from output above)
   aws ec2 release-address --allocation-id <ALLOCATION_ID> --region us-west-2
   ```
-### B. CloudWatch Logs
-* **Risk:** Log storage costs $0.50/GB/month indefinitely.
-* **Action:** After exporting relevant forensic data to local storage, delete the high-volume log groups:
+  
+### B. Unattached EBS Volumes
+* **Risk:** Root volumes usually delete with the instance, but if "DeleteOnTermination" was disabled, they persist ($0.08/GB-mo).
+* **Action:** Check for "Available" (unattached) volumes and delete them:
   ```bash
-  # Delete the VPC Flow Logs group
+  # List unattached volumes
+  aws ec2 describe-volumes --filters Name=status,Values=available --query "Volumes[*].VolumeId" --region us-west-2
+
+  # Delete volume (Copy ID from output above)
+  aws ec2 delete-volume --volume-id <VOLUME_ID> --region us-west-2
+  ```
+### C. CloudWatch Logs
+* **Risk:** Log storage costs $0.50/GB/month indefinitely.
+* **Action:** Delete the log groups associated with the honeypot:
+  ```bash
+  # Delete VPC Flow Logs
   aws logs delete-log-group --log-group-name CloudWatchVPCFlowLogs --region us-west-2
 
-  # Delete the Application Logs group (if configured)
+  # Delete Application Logs (if configured)
   aws logs delete-log-group --log-group-name /var/log/apache2/access.log --region us-west-2
+  ```
+
+### D. DynamoDB Tables
+* **Risk:** Stored threat intelligence data costs $0.25/GB-mo.
+* **Action:** If the project is concluding, drop the tables to stop storage charges:
+  ```bash
+  aws dynamodb delete-table --table-name ParsedLogs --region us-west-2
+  aws dynamodb delete-table --table-name AggregatedLogData --region us-west-2
   ```

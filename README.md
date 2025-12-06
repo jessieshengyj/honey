@@ -39,6 +39,10 @@ The platform relies on a serverless data pipeline (VPC Flow Logs → CloudWatch 
     │   ├── login.html                  # Fake Login Trap (Credential Harvester)
     │   └── register.html               # Fake Registration Trap
     ├── https_server_setup.md           # SSL/TLS configuration guide
+    ├── lambda_code                     # Python scripts for serverless log processing
+    │   ├── AggregateLogs.py            # Daily aggregation logic (Raw -> Aggregated)
+    │   └── LogProcessor.py             # Real-time VPC Flow Log parser
+    ├── logging_setup.md                # Full guide for EC2, VPC Flow Logs & DynamoDB
     ├── mysql_server_setup.md           # Database trap configuration
     └── ssh-rdp-setup.md                # Configuration for SSH & RDP traps
 ```
@@ -48,6 +52,8 @@ The platform relies on a serverless data pipeline (VPC Flow Logs → CloudWatch 
 ### System Design Artefacts
 * **Architecture Diagram:** `(Placeholder)`
 * **ADRs (Decision Records):** `(Placeholder)`
+* **Trust Model:** `(Placeholder)`
+* **API/Schema Docs:** `(Placeholder)`
 
 ### Clause → Control → Test & Ethics
 * **Ethics Ledger:** `(Placeholder)`
@@ -77,5 +83,6 @@ Follow the specific guides below to configure each service.
 | :--- | :--- | :--- |
 | **HTTP (Web)** | [`setup/http_server_setup/http_server_setup.md`](setup/http_server_setup/http_server_setup.md) | Deploys the "Dark Mode" corporate login portal. |
 | **HTTPS (SSL)** | [`setup/https_server_setup.md`](setup/https_server_setup.md) | Configures SSL certificates for port 443. |
+| **Logging Pipeline** | [`setup/logging_setup.md`](setup/logging_setup.md) | Sets up EC2, VPC Flow Logs, Lambda processors, and DynamoDB. |
 | **MySQL (DB)** | [`setup/mysql_server_setup.md`](setup/mysql_server_setup.md) | Sets up the fake employee database and honeypot users. |
 | **SSH & RDP** | [`setup/ssh-rdp-setup.md`](setup/ssh-rdp-setup.md) | Configures remote access traps and banners. |

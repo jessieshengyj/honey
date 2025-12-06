@@ -102,7 +102,7 @@
 3.  Configure:
     -   **Table name:** `AggregatedLogData`
     -   **Partition key:** `srcaddr`
-    -   **Partition key:** `dstport`
+    -   **Sort key:** `dstport`
 4.  Click **Create table**.
 
 ## 10. Daily Aggregator Setup

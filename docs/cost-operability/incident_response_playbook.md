@@ -112,3 +112,44 @@ If the pipeline is overwhelmed by volume (but under the $55 cap), ensure Apache 
   * The daily aggregator Lambda will purge previously ingested records for IPs added to the exclusion list during the next run.
 
 -----
+
+## 5\. Post-Incident Recovery (Recovery Time Objective \< 30 Mins)
+
+To restore service after a termination or crash, follow the **Disaster Recovery Runbook**:
+
+1.  **Relaunch:** Deploy EC2 using `honeypot-node-ami`.
+2.  **Network:** Ensure Security Groups allow inbound 22, 80, 443, 3306, 3389.
+3.  **Pipeline:** Re-associate the `honeypot-flowlog-role` and verify the Log Group `CloudWatchVPCFlowLogs` exists.
+4.  **Validation:**
+      * Send synthetic traffic: `curl http://<ec2-ip>`.
+      * Verify `flowlogs.ingest.count` increases in CloudWatch.
+
+**Idempotency Note:** The system is designed so that re-deploying infrastructure or retrying log batches will **not** create duplicate records in DynamoDB, thanks to deterministic partition keys.
+
+-----
+
+## 6\. Forensics & Evidence Retention
+
+**What to Keep:**
+
+  * Source IP, Destination Port, Protocol, Bytes.
+  * Aggregated Country/ASN data.
+
+**What to Drop (Privacy Guardrails):**
+
+  * **Do NOT** retain Payload fields or exact user geolocation (only Country-level is permitted).
+  * **Do NOT** retain raw network records \> 1 day. Ensure the automated daily purge logic is functioning.
+
+-----
+
+## 7\. Post-Mortem Template
+
+For any **SEV-1** or **SEV-2** incident, create a report in `docs/incidents/<date>-report.md` containing:
+
+1.  **Root Cause:** (e.g., "Botnet surge exceeded 20GB limit").
+2.  **Duration:** Time from detection to mitigation.
+3.  **Recovery:** Time to restore (verify against RTO target of 30 mins).
+4.  **Corrective Action:** (e.g., "Updated exclusion list," "Increased budget cap").
+
+-----
+

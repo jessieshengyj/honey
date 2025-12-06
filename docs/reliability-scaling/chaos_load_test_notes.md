@@ -61,8 +61,12 @@ Load tests validate that the system remains stable under realistic and stress‑
 ## 3. Evidence Collected
 
 * CloudWatch Flow Log exports confirming continuous timestamps during chaos tests.
+    - The screenshot below illustrates typical log output:
+    ![Alt text](/img/cloudwatch_write_logs.png)
 * Lambda execution logs showing retries, batch handling, and successful backfill after throttling.
 * DynamoDB item counts before and after load tests validating completeness.
+    - The screenshot below demonstrates the database state:
+   ![Alt text](/img/dynamodb_table.png) 
 * NIC disruption logs demonstrating immediate recovery after network restoration.
 
 ---

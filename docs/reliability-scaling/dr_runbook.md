@@ -136,6 +136,8 @@ Message to send to stakeholders during an incident:
 ## 7. Evidence
 
 * EC2 health screenshots.
+   - The screenshot below illustrates typical EC2 instance status as observed during recovery:
+   ![Alt text](/img/ec2_health.png)
 * VPC Flow Log delivery metrics.
 * CloudWatch log samples showing restored activity.
 * Lambda logs (retry behavior, successful processing).

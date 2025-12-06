@@ -25,14 +25,14 @@
 			"Action": [
 				"lambda:InvokeFunction"
 			],
-			"Resource": <INSERT_ARN_OF_LAMBDA_WITH_ENV_VAR>
+			"Resource": <INSERT_ARN_OF_LAMBDA_FOR_PROCESS_LOGS>
 		}
 	]
 }
 ```
 8. Click **Next**.
 9. Give a name and save.
-10. Click **Add permissions → Create inline policy**.
+10. Click **Add permissions → Create inline policy**. We will add another permission for DynamoDB.
 11.  For the service, choose **DynamoDB**.
 12.  Select **All DynamoDB actions**.
 13.  For resources, select **All**.

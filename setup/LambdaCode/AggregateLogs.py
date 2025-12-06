@@ -1,6 +1,43 @@
 import boto3
 from datetime import datetime
 import uuid
+import os
+import ipaddress
+
+lambda_client = boto3.client("lambda")
+
+# Excluded IP List Guardrail
+def get_env_var():
+    current_config = lambda_client.get_function_configuration(
+        FunctionName="LambdaProcessLogs"
+    )
+
+    current_env = current_config.get("Environment", {}).get("Variables", {})
+
+    if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
+        subnets_string = current_env["EXCLUDED_IP_SUBNETS"]
+        subnets = []
+
+        for cidr in subnets_string.split(","):
+            cidr = cidr.strip()
+            if cidr:
+                try:
+                    subnets.append(ipaddress.ip_network(cidr))
+                except ValueError:
+                    # Ignore malformed entries
+                    pass
+        return subnets
+    else:
+        return []
+
+# Excluded IP List Guardrail
+def ip_in_subnets(ip_str, subnet_list):
+    print(subnet_list)
+    try:
+        ip = ipaddress.ip_address(ip_str)
+        return any(ip in net for net in subnet_list)
+    except ValueError:
+        return False   # invalid IP string
 
 dynamodb = boto3.resource('dynamodb')
 RAW_TABLE_NAME = "ParsedLogs"
@@ -48,8 +85,15 @@ def lambda_handler(event, context):
     # -----------------------------
     aggregates = {}
 
+    # Excluded IP List Guardrail
+    subnet_list = get_env_var()
+
     for r in all_items:
         try:
+            # Excluded IP List Guardrail
+            if ip_in_subnets(r["srcaddr"], subnet_list):
+                continue
+                
             key = (r["srcaddr"], int(r["dstport"]))
         except:
             continue

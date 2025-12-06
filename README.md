@@ -27,6 +27,10 @@ The platform relies on a serverless data pipeline (VPC Flow Logs → CloudWatch 
 ├── README.md                                # This file
 ├── docs
 │   ├── ai_collaboration_log.md              # Record of AI tools used during development
+│   ├── design-documents
+│   │   ├── ApiDocumentation.md              # API documentation for Lambda functions
+│   │   ├── ArchitectureDesignRecord.md      # Architecture Decision Record (ADRs)
+│   │   └── TrustModel.md                    # Honeypot trust model and controls
 │   ├── cost-operability
 │   │   ├── cost-model.md                    # Detailed AWS pricing breakdown (Idle vs. Surge)
 │   │   ├── incident_response_playbook.md    # Procedures for responding to incidents
@@ -49,30 +53,7 @@ The platform relies on a serverless data pipeline (VPC Flow Logs → CloudWatch 
 │   ├── http_server_setup
 │   │   ├── http_server_setup.md             # Guide for deploying the HTTP trap
 │   │   ├── index.html                       # Deceptive "VKJLD" Welcome Page
-│   │   ├── login.html                       # Fake Login Trap (Credential Harvester)
-│   │   └── register.html                    # Fake Registration Trap
-│   ├── https_server_setup.md                # SSL/TLS configuration guide
-│   ├── lambda_code                          # Python scripts for serverless log processing
-│   │   ├── AggregateLogs.py                 # Daily aggregation logic (Raw -> Aggregated)
-│   │   ├── LogProcessor.py                  # Real-time VPC Flow Log parser
-│   │   └── edit_env_var.py                  # Utility to update Lambda environment variables
-│   ├── logging_setup.md                     # Full guide for EC2, VPC Flow Logs & DynamoDB
-│   ├── mysql_server_setup.md                # Database trap configuration
-│   ├── ssh-rdp-setup.md                     # Configuration for SSH & RDP traps
-│   └── test_lambda_setup.md                 # Guide for testing the lambda pipeline
-└── test                                     # Red bar tests for guardrail verification
-    ├── academic_institution_not_flagged.py
-    ├── data_retention.py
-    └── excluded_ip_test.py
-```
-
-## Documentation Index
-
-### System Design Artefacts
-* **Architecture Diagram:** `(Placeholder)`
-* **ADRs (Decision Records):** `(Placeholder)`
-* **Trust Model:** `(Placeholder)`
-* **API/Schema Docs:** `(Placeholder)`
+│   │   ├── login.html                       # FaAs/DesignDocuments/ApiDocumentation.md)
 
 ### Clause → Control → Test & Ethics
 * **Guardrails:** [`docs/guardrails_and_clause_control_test/clause-control-test.md`](docs/guardrails_and_clause_control_test/clause-control-test.md) (See section 4. Make it Green for details)

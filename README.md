@@ -29,10 +29,13 @@ The platform relies on a serverless data pipeline (VPC Flow Logs → CloudWatch 
 │   ├── ai_collaboration_log.md         # Record of AI tools used during development
 │   ├── cost-operability
 │   │   ├── cost-model.md               # Detailed AWS pricing breakdown (Idle vs. Surge)
-│   │   └── kill_switches.md            # Documentation for Emergency Stop protocols
+│   │   ├── kill_switches.md            # Documentation for Emergency Stop protocols
+|   |   └── incident_response...        # Procedures for responding to incidents of different severity levels
 │   ├── guardrails
 │   │   ├── clause-control-test.md      # Mapping of ethical clauses to technical controls
-│   │   └── exclusion_list_setup...     # Instructions for setting up IP exclusion lists
+│   │   ├── ethics_debt_ledger.md       # Ethics debt ledger
+|   |   ├── exclusion_list_setup...     # Instructions for setting up IP exclusion lists
+|   |   └── telemetry_matrix.md         # Outlines what data is collected and what is not
 │   └── reliability-scaling
 │       ├── chaos_load_test_notes.md    # Results from stress testing the logging pipeline
 │       ├── dr_runbook.md               # Disaster Recovery procedures

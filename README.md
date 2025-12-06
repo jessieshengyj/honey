@@ -53,8 +53,8 @@ The platform relies on a serverless data pipeline (VPC Flow Logs → CloudWatch 
 │   ├── http_server_setup
 │   │   ├── http_server_setup.md             # Guide for deploying the HTTP trap
 │   │   ├── index.html                       # Deceptive "VKJLD" Welcome Page
-│   │   ├── login.html                       # FaAs/DesignDocuments/ApiDocumentation.md)
-
+│   │   ├── login.html                       # 
+```
 ### Clause → Control → Test & Ethics
 * **Guardrails:** [`docs/guardrails_and_clause_control_test/clause-control-test.md`](docs/guardrails_and_clause_control_test/clause-control-test.md) (See section 4. Make it Green for details)
 * **Telemetry Matrix:** [`docs/guardrails_and_clause_control_test/telemetry_matrix.md`](docs/guardrails_and_clause_control_test/telemetry_matrix.md)

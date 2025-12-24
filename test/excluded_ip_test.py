@@ -2,6 +2,8 @@ import boto3
 import json
 import gzip
 import base64
+import random
+import ipaddress
 from boto3.dynamodb.conditions import Key, Attr
 from datetime import datetime, timezone, timedelta
 from time import sleep
@@ -16,8 +18,36 @@ table = dynamodb.Table(table_name)
 def lambda_handler(event, context):
     # Target Lambda name
     target_lambda_name = "LambdaProcessLogs" # Replace with your lambda name
-    ip_address = "<ANY_IP_ADDRESS_IN_EXCLUSION_LIST>"
+    ip_address = "198.168.66.69" # Any random IP
     start = "1764932949"
+
+    current_config = lambda_client.get_function_configuration(
+        FunctionName="LambdaProcessLogs"
+    )
+
+    current_env = current_config.get("Environment", {}).get("Variables", {})
+
+    test_exclusion = False
+    
+    if "EXCLUDED_IP_SUBNETS" in current_env:
+        subnets_string = current_env["EXCLUDED_IP_SUBNETS"]
+        subnets = []
+
+        for cidr in subnets_string.split(","):
+            cidr = cidr.strip()
+            if cidr:
+                try:
+                    subnets.append(ipaddress.ip_network(cidr))
+                except ValueError:
+                    # Ignore malformed entries
+                    pass
+        if subnets:
+            test_exclusion = True
+            net = subnets[0]
+            if net.num_addresses == 1:  # /32
+                ip_address = str(net.network_address)
+            else:
+                ip_address = str(next(net.hosts()))
 
     # Payload to send, replace logGroup and subscriptionFilters with CloudWatch logging name and filter respectively
     payload = {
@@ -60,19 +90,21 @@ def lambda_handler(event, context):
             sleep(0.2)
             # Query DynamoDB
             response = table.scan(
-                FilterExpression=Attr("srcaddr").eq(ip) & Attr("start").eq(timestamp) & Attr("end").eq(timestamp),
-                ConsistentRead=True
+                FilterExpression=Attr("srcaddr").eq(ip) & Attr("start").eq(timestamp) & Attr("end").eq(timestamp)
             )
             print(response)
             items = response.get("Items", [])
 
             # Assert that DynamoDB returned no item
-            assert not items, f"Items found for src_address={ip} and start={timestamp} and end={timestamp}"
+            if test_exclusion:
+                assert not items, f"Items found for src_address={ip} and start={timestamp} and end={timestamp}"
 
+            else:
+                assert items, f"Missing item for src_address={ip} and start={timestamp} and end={timestamp}"
             
 
             return {
-                "status": "Lambda invoked, no items found"
+                "status": "Lambda invoked, Test passed"
             }
 
         except AssertionError as ae:

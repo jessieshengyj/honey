@@ -26,10 +26,56 @@ We defined success by the system's ability to maintain strict operational SLOs w
 * **Ethics & Accuracy:** 0% false positives for "Friendly Fire" scenarios. Engineering IPs and Academic Scanners must never be flagged as malicious, enforced by our "Red-Bar" integration tests.
 
 ## 2. Architecture & Trade-offs
+### 2.1 Final Design End-to-End Flow and Responsibilities
+* **Capture:** VPC Flow Logs continuously record inbound network traffic on the honeypot’s ENIs, independent of service health. This makes the telemetry resilient to application-level failures (e.g., HTTP daemon down) and focuses reliability on the network-level delivery pipeline.
+* **Ingest:** CloudWatch Logs subscriptions deliver batches of flow records to LogProcessor. Batches may arrive out of order or be retried; ingestion logic is designed to be idempotent and tolerant to duplicates.
+* **Parse & Guardrails:** LogProcessor decodes base64-gzip payloads, parses individual flow lines, and applies guardrails:
+  * EXCLUDED_IP_SUBNETS deny-list prevents “friendly fire” (engineering, CI/CD, provisioning ranges) from ever entering the threat dataset.
+  * Academic/research classification uses external org/ASN lookups (e.g., ipinfo/RDAP) to flag or downgrade traffic that is likely non-malicious, protecting the “empty chair” stakeholder.
+* **Persist (raw telemetry):** Parsed events are written with deterministic keys or unique IDs to a ParsedLogs table. Fields include srcaddr, dstport, protocol, packets/bytes, and human-readable timestamps. Timestamps are converted to a local operating timezone; the correct approach is to use timezone-aware conversion (DST-safe) rather than fixed offsets.
+* **Aggregate & Retain:** A daily AggregateLogs function performs full-table scans of recent raw rows, groups by srcaddr × dstport, and upserts aggregate counters like bytes_total, records_total, last_seen into an aggregate table. It then deletes raw rows to enforce short retention and minimize storage costs.
+* **Operate:** SLOs emphasize pipeline continuity (delivery → processing → writes) and p95 latency. Kill switches and back-pressure limit spend during surges. Idempotency and least-privilege IAM reduce risk in failure and retry scenarios.
+### 2.2 Key Decisions: What We Locked In and Why
+* **Serverless ingestion:** Use Lambda triggers from CloudWatch Logs for event-driven parsing. This avoids maintaining long-running collectors, auto-scales by default, and keeps compute costs proportional to traffic.
+* **DynamoDB for telemetry:** Persist parsed items and aggregated summaries with atomic updates (e.g., if_not_exists counters) and predictable low-latency reads/writes. This is well-suited to key-based aggregation and simple access paths.
+* **Inline enrichment for guardrails:** Perform org/ASN lookups in LogProcessor to ensure academic/research traffic isn’t misclassified. Guardrails are applied at the first point of decision, minimizing downstream corrections and ethical risk.
+* **Scan-based daily aggregation:** Favor simplicity: one scheduled function scans the raw table, aggregates, and purges to meet short retention. This matches known modest traffic and keeps the implementation easy to test and reason about.
+* **Config via environment variables:** Manage controls such as EXCLUDED_IP_SUBNETS in function environment configuration to enable quick, safe edits without redeploys.
+* **Intentional exposure with isolation:** Permit 0.0.0.0/0 inbound to the honeypot’s service ports to attract scanners; strictly isolate the honeypot (dedicated VPC/subnets), constrain egress, and apply least-privilege IAM to prevent lateral movement.
+### 2.3 Why These Choices Stuck: Constraints and Outcomes
+* **Production-ready MVP:** Lambda + DynamoDB minimized operational overhead and let the team prove reliability of network-level capture quickly, which is central to the design.
+* **Predictable cost envelope:** A single consolidated host and serverless processing held idle spend around the desired baseline, with explicit guardrails for surge scenarios.
+* **Guardrail correctness over convenience:** Doing enrichment in-line eliminated lag between capture and classification, ensuring “empty chair” protections from day one.
+* **Reduced coordination complexity:** A daily aggregator avoided multi-stage orchestration while satisfying privacy-driven short retention and keeping runbooks simple.
+### 2.4 Trade-offs: Explicitly Accepted Costs and Limitations
+* **Simplicity vs scale:** Full-table scans are straightforward but scale poorly. At ~10× traffic, reads and compute time can balloon. A move to TTL + Streams or time-windowed queries is planned as scale or cost requires.
+* **Latency vs accuracy:** Inline external lookups increase ingest latency and risk rate limiting/outages. Accuracy and ethics are prioritized now; caching or asynchronous enrichment will reclaim latency later.
+* **Cost vs forensic depth:** Deleting raw rows after aggregation limits storage spend and privacy exposure, but reduces forensic fidelity. Optional archival to an object store can restore depth if needed.
+* **Exposure vs containment:** The honeypot welcomes malicious traffic; isolation and egress-deny are non-negotiable. Kill switches and rate limiting are necessary to cap spend and bound blast radius.
+### 2.5 Alternatives considered: rationale for deferrals
+* **DynamoDB Streams + incremental aggregation:** Pros: near-real-time aggregates, no scans, lower read costs. Cons: added orchestration (ordering, idempotency, shards), more complex failure handling. Deferred until traffic or cost justify.
+* **Asynchronous enrichment with caching:** Pros: decouples ingest from slow external calls; resilient to third-party outages; lower p95 latency. Cons: introduces a new processor, DLQs, cache warmup/invalidation concerns. Planned as a next step.
+* **Time-series DB or S3 + query engine:** Pros: better analytics at scale, native time-window tools, cost-effective for large volumes. Cons: higher ops complexity and shift away from key-value atomic updates suited to the current aggregates.
+* **Multi-node honeypots:** Pros: more decoy diversity; Cons: higher fixed costs (IPs, EBS, ops), marginal telemetry gain vs the network-level capture already in place.
+### 2.6 Reliability & Operability: how it stays healthy
+* **Idempotency patterns:** Deterministic identifiers and conditional writes make retries safe. Duplicate CloudWatch batches do not create duplicate rows.
+* **SLOs centered on pipeline health:** Flow-log delivery, Lambda processing success, DynamoDB write availability, and p95 ingest latency define “healthy.” Alerts map directly to runbook steps to reduce response ambiguity.
+* **Back-pressure and kill switches:** Rate limiting slows attackers to reduce ingestion volume and CPU pressure. Budget alerts and manual kill scripts stop runaway costs or ethical violations early.
+* **DST-safe timekeeping:** Replace fixed offsets with timezone-aware conversion so 24-hour retention and daily windows are always correct across DST transitions.
+### 2.7 Risks & mitigations: explicit stance
+* **External dependency risk:** Third-party lookups can fail or be throttled. Mitigate with caching, timeouts, circuit breakers, and an async processor that retries safely off the critical path.
+* **Scan-cost blowups:** Table scans can spike read costs during surges. Mitigate by enabling TTL on raw rows, adding time-based partitioning or secondary indexes, and phasing in Streams for incremental aggregation.
+* **Misclassification harm:** Academic/friendly-fire mistakes carry reputational and ethical risk. Mitigate with strict guardrails, observable test coverage, and data minimization (short retention).
+* **Operational drift:** IAM, subscriptions, or environment values can drift. Mitigate with least-privilege policies, configuration checks, and automated tests validating guardrail behavior.
+### 2.8 Future evolution: clear upgrade path
+* **Introduce TTL + Streams:** Expire raw rows automatically; process incremental updates via Streams to maintain aggregates without scans.
+* **Move enrichment off-path:** Write first, enrich later using a stream processor and cache store; handle third-party outages without blocking ingestion.
+* **Optional archival:** Add a forked sink to low-cost object storage before deletion to preserve forensic depth when justified.
+* **Automate guardrail validation:** Provision a deploy-time test harness that injects synthetic events to confirm exclusions, academic flags, retention, and latency.
 
 ## 3. Clause→Control→Test & Ethics
 
-This section highlights the system’s most critical promises and describes how they are actually enforced in code, where enforcement occurs in the stack, and whether each promise currently fails by design (red bar) to indicate that guardrails are missing. It also summarizes the telemetry changes required to ensure that only decision-justified signals are collected—making drift and silent regressions detectable while ensuring that privacy, retention, and exclusion guarantees are observable, testable, and auditable in production.
+This section highlights the system’s most critical promises and describes how they are actually enforced in code, where enforcement occurs in the stack, and whether each promise currently fails by design (red bar) to indicate that guardrails are missing. It also summarizes the telemetry changes required to ensure that only decision-justified signals are collected, making drift and silent regressions detectable while ensuring that privacy, retention, and exclusion guarantees are observable, testable, and auditable in production.
 
 ### 3.1 Critical Promises, Enforcement Points, and Red-Bar Status
 Below are the most critical promises, enforcement points, a high-level description of the test, and red-bar test statuses.
@@ -143,9 +189,9 @@ Operational planning clarified likely failure modes and recovery paths. Below ar
 ## 5. Learning & Next Steps
 ### 5.1 Reflection on Formative Feedback
 The audit process shifted our focus from "functionality" to "production readiness." We have addressed the critical deficiencies below, distinguishing between immediate code fixes and detailed architectural corrections.
-Bug Fix: Aggregation Exclusion List
-Deficiency: The AggregateLogs.py script contained a bug where env_key was undefined, caused by copy-pasting code from a different Lambda function. This prevented the exclusion list from loading, meaning "friendly" IPs would not be purged as promised.
-The Fix: We removed the erroneous env_key reference. The aggregator now correctly loads EXCLUDED_IP_SUBNETS from the environment.
+* **Bug Fix:** Aggregation Exclusion List
+  * **Deficiency:** The `AggregateLogs.py` script contained a bug where `env_key` was undefined, caused by copy-pasting code from a different Lambda function. This prevented the exclusion list from loading, meaning "friendly" IPs would not be purged as promised.
+  * **The Fix:** We removed the erroneous `env_key` reference. The aggregator now correctly loads `EXCLUDED_IP_SUBNETS` from the environment.
 ```python
 # Old Code (Broken)
 if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
@@ -156,19 +202,20 @@ if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
 if "EXCLUDED_IP_SUBNETS" in current_env:
     subnets_string = current_env["EXCLUDED_IP_SUBNETS"]
 ```
-Design Limitation: DynamoDB Full Scans
-Deficiency: We implemented the daily purge using DynamoDB.scan(). As the feedback noted, this is an O(N) operation that becomes prohibitively expensive during a high-volume attack surge.
-Analysis: While the current code works for the MVP, the correct production fix is to remove the scan entirely. We have designed a migration path to use DynamoDB Time-To-Live (TTL), which allows AWS to handle data expiry automatically at zero cost, removing the need for a "purge script" altogether.
-Cost Risk: Synchronous External Calls
-Deficiency: The LogProcessor.py function performs blocking HTTP calls to ipinfo.io for every incoming log entry. We are paying for Lambda compute time while the script effectively "waits" for an external API to respond.
-Analysis: In a surge scenario (e.g., 100k requests), mere milliseconds of latency per call would compound into hours of billable Lambda time, causing us to breach the $55.00 budget cap.
-The Fix: We must refactor to an Asynchronous Enrichment pattern. The ingestion Lambda should strictly write raw logs to DynamoDB (fast & cheap), and a separate stream processor should handle the slow external lookups independently.
-Operational Risk: Hardcoded Kill Switch
-Deficiency: Our emergency_terminate.sh script relies on hardcoded Instance IDs (e.g., i-0e77...). If we redeploy infrastructure, the IDs change, causing the kill switch to fail.
-Analysis: We identified that the script must be updated to use Dynamic Tagging. The corrected logic queries AWS for instances tagged Project=HoneyThePooh and KillSwitch=true, ensuring the script automatically discovers and terminates the correct active nodes regardless of deployment history.
-Data Integrity: Timezone Handling (DST)
-Deficiency: LogProcessor.py uses a fixed offset (start_utc + PACIFIC_OFFSET) which fails to account for Daylight Saving Time, leading to one-hour data discrepancies twice a year.
-The Fix: We must replace the hardcoded offset with the zoneinfo library to automatically handle DST transitions.
+* **Design Limitation:** DynamoDB Full Scans
+  * **Provided Feedback:** "The AggregateLogs.py performs a full table scan (raw_table.scan()) on ParsedLogs to find items for aggregation and deletion. For a system designed to ingest potentially large volumes of attack data, this approach is highly inefficient, costly, and will not scale. It suggests a simplified understanding of DynamoDB's capabilities"
+  * **Deficiency:** We implemented the daily purge using `DynamoDB.scan()`. As the feedback noted, this is an O(N) operation that becomes prohibitively expensive during a high-volume attack surge.
+  * **Analysis:** Regarding using **Time-To-Lives (TTLs)**, we agree that using TTLs rather than purges would be more efficient. We originally came to the decision of using a purge rather than TTLs due to mistakenly thinking that there would be edge cases where the daily aggregator would run twice on the same data, however as long as the daily aggregator time remains consistent day to day (which is a reasonable assumption to make), the daily purge is not needed and is less efficient that TTLs thus we agree that we should be using TTLs instead of performing a daily purge. Whilst we agree that table scans are inefficient, we believe this would be ok even in production as the expected traffic is not expected to be very high as described in the feedback. The traffic experienced by our MVP is exactly the traffic that will be received in our production as it is relying solely on scanners to generate traffic, which our MVP captures exactly thus this notion that this method will not be able to handle the traffic in production, as the amount of data generated will not increase as our MVP experiences the exact amount of traffic. We could have considered alternative flows such as sending the VPC flow logs to S3 then running AWS Athena to query those logs, however this not only increases complexity, it has other cost considerations with Athena since given the traffic we encountered we determined that we could run all of the processing via lambda free tier lowering the cost, and as we are only storing the aggregated data long term (the temporary logs are only stored for a day) this keeps our storage costs low too. The biggest determining factor was that we know exactly what our expected traffic is going to look like, thus we modeled our architecture keeping the cost low given the amount of traffic we expect, and whilst keeping the important summarized data easily accessible.
+* **Cost Risk:** Synchronous External Calls
+  * **Deficiency:** The `LogProcessor.py` function performs blocking HTTP calls to `ipinfo.io` for every incoming log entry. We are paying for Lambda compute time while the script effectively "waits" for an external API to respond.
+  * **Analysis:** In a surge scenario (e.g., 100k requests), mere milliseconds of latency per call would compound into hours of billable Lambda time, causing us to breach the $55.00 budget cap.
+  * **The Fix:** We must refactor to an Asynchronous Enrichment pattern. The ingestion Lambda should strictly write raw logs to DynamoDB (fast & cheap), and a separate stream processor should handle the slow external lookups independently.
+* **Operational Risk:** Hardcoded Kill Switch
+  * **Deficiency:** Our `emergency_terminate.sh` script relies on hardcoded Instance IDs (e.g., `i-0e77`...). If we redeploy infrastructure, the IDs change, causing the kill switch to fail.
+  * **Analysis:** We identified that the script must be updated to use Dynamic Tagging. The corrected logic queries AWS for instances tagged `Project=HoneyThePooh` and `KillSwitch=true`, ensuring the script automatically discovers and terminates the correct active nodes regardless of deployment history.
+* **Data Integrity:** Timezone Handling (DST)
+  * **Deficiency:** `LogProcessor.py` uses a fixed offset `(start_utc + PACIFIC_OFFSET)` which fails to account for Daylight Saving Time, leading to one-hour data discrepancies twice a year.
+  * **The Fix:** We must replace the hardcoded offset with the `zoneinfo` library to automatically handle DST transitions.
 ```python
 # OLD (Fixed Offset - Flawed)
 start_pacific = (start_utc + PACIFIC_OFFSET).strftime("%Y-%m-%d %H:%M:%S")

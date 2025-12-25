@@ -128,7 +128,7 @@ if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
 **Red-bar status:** Green
 ### 3.2 Telemetry Matrix Changes
 
-show the most critical promises, enforcement points, red-bar status, and telemetry matrix changes
+### 3.3 Ethics Debt Ledger Changes
 
 ## 4. Reliability, Cost, and Operability
 The following reflection presents actionable insights at the system design and operational decision level, informed by load and chaos testing as well as cost modeling; implementation details and runbooks are documented in the repository.

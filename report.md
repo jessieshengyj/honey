@@ -108,7 +108,7 @@ if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
 **Description of test:** The test injects a log event that uses an IP address tied to an academic institution. The test then asserts that the IP address is logged into DynamoDB, with a flag that indicates that it is non-malicious.
 
 **Major Test Changes (since code submission):**
-1. In the DailyAggregator Lambda, we implement API calls to `ipinfo.io` and `rdap.arin.net`, similar to the LogProcessor Lambda, to check and correctly label potentially misclassified IP addresses. To avoid API calls as much as possible, a DynamoDB store is also set up to store IP addresses and whether they are malicious or not. The lambda searches the DynamoDB first, before attempting an API call if necessary.  Refer to section 5.1 for the details.
+1. In the DailyAggregator Lambda, we implement API calls to `ipinfo.io` and `rdap.arin.net`, similar to the LogProcessor Lambda, to check and correctly label potentially misclassified IP addresses. To avoid API calls as much as possible, a DynamoDB store is also set up to store IP addresses and whether they are malicious or not. The lambda searches the DynamoDB first, before attempting an API call if necessary.  Refer to section 5.1 under 'Synchronous External Calls' for the details.
 
 **Red-bar status:** Green
 
@@ -191,6 +191,19 @@ Operational planning clarified likely failure modes and recovery paths. Below ar
 The audit process shifted our focus from "functionality" to "production readiness." We have addressed the critical deficiencies below, distinguishing between immediate code fixes and detailed architectural corrections.
 * **Bug Fix:** Aggregation Exclusion List
   * **Deficiency:** The `AggregateLogs.py` script contained a bug where `env_key` was undefined, caused by copy-pasting code from a different Lambda function. This prevented the exclusion list from loading, meaning "friendly" IPs would not be purged as promised.
+  * **The Fix:** We removed the erroneous `env_key` reference. The aggregator now correctly loads `EXCLUDED_IP_SUBNETS` from the environment.
+```python
+# Old Code (Broken)
+if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
+    subnets_string = current_env["EXCLUDED_IP_SUBNETS"]
+
+
+# New Code (Fixed)
+if "EXCLUDED_IP_SUBNETS" in current_env:
+    subnets_string = current_env["EXCLUDED_IP_SUBNETS"]
+```
+* **Bug Fix:** Academic Institution Classification in Aggregator
+  * **Deficiency:** The `AggregateLogs.py` script does not have any logic where `env_key` was undefined, caused by copy-pasting code from a different Lambda function. This prevented the exclusion list from loading, meaning "friendly" IPs would not be purged as promised.
   * **The Fix:** We removed the erroneous `env_key` reference. The aggregator now correctly loads `EXCLUDED_IP_SUBNETS` from the environment.
 ```python
 # Old Code (Broken)

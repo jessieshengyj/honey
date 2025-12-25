@@ -28,116 +28,117 @@ We defined success by the system's ability to maintain strict operational SLOs w
 ## 2. Architecture & Trade-offs
 
 ## 3. Clause→Control→Test & Ethics
+
 This section highlights the system’s most critical promises and describes how they are actually enforced in code, where enforcement occurs in the stack, and whether each promise currently fails by design (red bar) to indicate that guardrails are missing. It also summarizes the telemetry changes required to ensure that only decision-justified signals are collected—making drift and silent regressions detectable while ensuring that privacy, retention, and exclusion guarantees are observable, testable, and auditable in production.
+
 ### 3.1 Critical Promises, Enforcement Points, and Red-Bar Status
 Below are the most critical promises, enforcement points, a high-level description of the test, and red-bar test statuses.
 
 #### 3.1.1 Operational Actor Exclusion
-Promise: Legitimate operational actors (engineering, CI/CD, EC2 provisioning IPs) must not be ingested into the fraud dataset, and any previously ingested records must be removed.
+**Promise:** Legitimate operational actors (engineering, CI/CD, EC2 provisioning IPs) must not be ingested into the fraud dataset, and any previously ingested records must be removed.
 
-Enforcement Points:
-Ingestion Lambda (compute)
-Daily Aggregator Lambda (scheduled compute)
-Lambda environment configuration (exclusion list)
+**Enforcement Points:**
+* Ingestion Lambda (compute)
+* Daily Aggregator Lambda (scheduled compute)
+* Lambda environment configuration (exclusion list)
 
-Description of Test:
-The test injects log events with a specific IP address. If there is a list of excluded IP subnets defined, then it verifies that a log event with an excluded IP address is not recorded into DynamoDB. Otherwise, it will try with a default IP address and ensure that the IP address is recorded into DynamoDB.
+**Description of Test:** The test injects log events with a specific IP address. If there is a list of excluded IP subnets defined, then it verifies that a log event with an excluded IP address is not recorded into DynamoDB. Otherwise, it will try with a default IP address and ensure that the IP address is recorded into DynamoDB.
 
-Major Test Changes (since code submission):
-In the DailyAggregator Lambda, the code can be fixed by removing `current_env[env_key]` from … which will fix the aggregation bug found in the feedback.
+**Major Test Changes (since code submission):**
+1. In the DailyAggregator Lambda, the code can be fixed by removing `current_env[env_key]` from … which will fix the aggregation bug found in the feedback.
 if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
         subnets_string = current_env["EXCLUDED_IP_SUBNETS"]
         subnets = []
+2. If there is a list of excluded IP subnets, the test will read and decode the list into an array of subnets, then select an excluded IP address from the list of subnets. Otherwise, it will use a pre-set default IP address. This ensures that there is no longer manual input involved in the test.
 
-If there is a list of excluded IP subnets, the test will read and decode the list into an array of subnets, then select an excluded IP address from the list of subnets. Otherwise, it will use a pre-set default IP address. This ensures that there is no longer manual input involved in the test.
+**Red-Bar Status:** Green
 
-Red-Bar Status:
-Green
 #### 3.1.2 Academic and Research Non-Malicious Classification
-Promise: Traffic originating from verified academic or research institutions must not be labelled as malicious.
+**Promise:** Traffic originating from verified academic or research institutions must not be labelled as malicious.
 
-Enforcement Points:
-Ingestion Lambda (compute)
+**Enforcement Points:**
+* Ingestion Lambda (compute)
 
-Description of test:
+**Description of test:** The test injects a log event that uses an IP address tied to an academic institution. The test then asserts that the IP address is logged into DynamoDB, with a flag that indicates that it is non-malicious.
 
-The test injects a log event that uses an IP address tied to an academic institution. The test then asserts that the IP address is logged into DynamoDB, with a flag that indicates that it is non-malicious.
+**Major Test Changes (since code submission):**
+1. In the DailyAggregator Lambda, we implement API calls to `ipinfo.io` and `rdap.arin.net`, similar to the LogProcessor Lambda, to check and correctly label potentially misclassified IP addresses. To avoid API calls as much as possible, a DynamoDB store is also set up to store IP addresses and whether they are malicious or not. The lambda searches the DynamoDB first, before attempting an API call if necessary.  Refer to section 5.1 for the details.
 
-Major Test Changes (since code submission):
-In the DailyAggregator Lambda, we implement API calls to `ipinfo.io` and `rdap.arin.net`, similar to the LogProcessor Lambda, to check and correctly label potentially misclassified IP addresses. To avoid API calls as much as possible, a DynamoDB store is also set up to store IP addresses and whether they are malicious or not. The lambda searches the DynamoDB first, before attempting an API call if necessary.  Refer to section 5.1 for the details.
+**Red-bar status:** Green
 
-Red-bar status:
-Green
 #### 3.1.3 Daily Data Aggregation and Retention
-Promise: Raw and aggregated data must not be retained for more than 24 hours. Only computed metrics are stored to avoid unnecessary retention.
+**Promise:** Raw and aggregated data must not be retained for more than 24 hours. Only computed metrics are stored to avoid unnecessary retention.
 
-Enforcement Points: 
-Data layer (DynamoDB tables)
-Daily Aggregator Lambda (scheduled compute via EventBridge)
+**Enforcement Points:**
+* Data layer (DynamoDB tables)
+* Daily Aggregator Lambda (scheduled compute via EventBridge)
 
-Description of test:
+**Description of test:** The test injects expired raw data into the DynamoDB store containing raw data. The DailyAggregator Lambda is invoked, and the test verifies that the expired data is no longer stored and that the computed metrics are stored properly in the DynamoDB store with computed metrics. The test then does a clean-up of the necessary DynamoDB stores.
 
-The test injects expired raw data into the DynamoDB store containing raw data. The DailyAggregator Lambda is invoked, and the test verifies that the expired data is no longer stored and that the computed metrics are stored properly in the DynamoDB store with computed metrics. The test then does a clean-up of the necessary DynamoDB stores.
+**Major Test Changes (since code submission):**
+1. The test has been redesigned based on the feedback. A high-level explanation of the implementation can be found above in the description. 
+2. One thing not mentioned above is a pre-test check in the test to ensure that a prior failure cannot make a rerun meaningless, and that the test never tests against an unknown state. This is done by scanning the DynamoDB tables for residual test artefacts.
 
-Changes:
-
-The test has been redesigned based on the feedback. A high-level explanation of the implementation can be found above in the description. 
-
-One thing not mentioned above is a pre-test check in the test to ensure that a prior failure cannot make a rerun meaningless, and that the test never tests against an unknown state. This is done by scanning the DynamoDB tables for residual test artefacts.
-
-Red-bar status:
-Green
+**Red-bar status:** Green
 ### 3.2 Telemetry Matrix Changes
 
 show the most critical promises, enforcement points, red-bar status, and telemetry matrix changes
+
 ## 4. Reliability, Cost, and Operability
 The following reflection presents actionable insights at the system design and operational decision level, informed by load and chaos testing as well as cost modeling; implementation details and runbooks are documented in the repository.
 ### 4.1 Reliability and Chaos Testing Insights
-Chaos testing confirmed that system reliability comes from capturing traffic at the network layer using VPC Flow Logs, rather than relying on individual honeypot services remaining healthy.
+Chaos testing confirmed that system reliability comes from capturing traffic at the network layer using VPC Flow Logs, rather than relying on individual honeypot services remaining healthy. 
+
 Here are the key insights:
-Service failures do not cause data loss
-When HTTP, SSH, or other services were stopped or unresponsive, inbound connection attempts were still captured via Flow Logs.
-EC2 stress is not a critical failure mode
-CPU saturation and burst traffic degraded instance performance but did not affect log capture.
-Automatic recovery is reliable
-IAM misconfiguration, network interruptions, and Lambda throttling caused only temporary delays.
-Once restored, CloudWatch and Lambda backfilled queued logs without manual intervention.
-Retry behavior is safe
-Lambda retries did not introduce duplicates due to deterministic keys and conditional writes.
+* Service failures do not cause data loss
+  * When HTTP, SSH, or other services were stopped or unresponsive, inbound connection attempts were still captured via Flow Logs.
+* EC2 stress is not a critical failure mode
+  * CPU saturation and burst traffic degraded instance performance but did not affect log capture.
+* Automatic recovery is reliable
+  * IAM misconfiguration, network interruptions, and Lambda throttling caused only temporary delays.
+  * Once restored, CloudWatch and Lambda backfilled queued logs without manual intervention.
+* Retry behavior is safe
+  * Lambda retries did not introduce duplicates due to deterministic keys and conditional writes.
+
 It showed that the system fails softly and recovers predictably. As a result, future changes should prioritize preserving Flow Log delivery over adding redundancy at the service layer.
 ### 4.2 Load Testing and Scaling Behavior
 Load testing evaluated whether the pipeline could handle realistic and adversarial scanning volumes without data loss. Below are the typical behavior based on traffic:
-Baseline traffic processes with minimal latency.
-Sustained spikes showed stable Lambda execution and no DynamoDB throttling.
-Short bursts increased EC2 CPU usage but did not impact ingestion or storage.
+* Baseline traffic processes with minimal latency.
+* Sustained spikes showed stable Lambda execution and no DynamoDB throttling.
+* Short bursts increased EC2 CPU usage but did not impact ingestion or storage.
+
 Scaling insights:
-DynamoDB on-demand capacity absorbed write bursts without tuning.
-Lambda concurrency handled backlog once limits normalized.
-No logs were dropped or duplicated across all tested scenarios.
+* DynamoDB on-demand capacity absorbed write bursts without tuning.
+* Lambda concurrency handled backlog once limits normalized.
+* No logs were dropped or duplicated across all tested scenarios.
+
 This validated scaling through managed services rather than EC2 capacity.
 ### 4.3 SLO Definition and Observability Learnings
 Defining SLOs clarified what healthy means for the honeypot system. Below are key insights:
-Capture availability is the primary SLO
-Flow Log delivery and DynamoDB writes matter more than application uptime.
-Latency metrics expose early failure signals
-p95 pipeline latency highlighted backlog and throttling before data loss occurred.
-Alerts are operationally actionable
-Each P1/P2 alert maps directly to a runbook step, reducing response ambiguity.
+* Capture availability is the primary SLO
+  * Flow Log delivery and DynamoDB writes matter more than application uptime.
+* Latency metrics expose early failure signals
+  * p95 pipeline latency highlighted backlog and throttling before data loss occurred.
+* Alerts are operationally actionable
+  * Each P1/P2 alert maps directly to a runbook step, reducing response ambiguity.
+
 SLOs helped distinguish acceptable degradation from true pipeline failure. Check out slo_alert_configuration.md for the full SLOs.
 ### 4.4 Cost Modeling and Financial Guardrails
 Cost modeling revealed that the main financial risk is variable ingestion during large attacks, not baseline infrastructure. Below are some key insights:
-Fixed costs remain low due to EC2 consolidation and minimal persistent storage.
-CloudWatch ingestion and DynamoDB writes dominate surge costs.
+* Fixed costs remain low due to EC2 consolidation and minimal persistent storage.
+* CloudWatch ingestion and DynamoDB writes dominate surge costs.
+
 As a result, the following controls were introduced to remain bounded under extreme traffic:
-Daily aggregation and purge to minimize storage costs.
-Idle vs. surge modeling to make attack-driven costs explicit.
-Kill switches and budget alerts to stop runaway costs at the source.
+* Daily aggregation and purge to minimize storage costs.
+* Idle vs. surge modeling to make attack-driven costs explicit.
+* Kill switches and budget alerts to stop runaway costs at the source.
+
 As a result, the system maintains a predictable baseline cost of approximately $36.53/month in idle operation, with a hard cap enforced at $55.00/month via automated and manual safeguards to prevent cost overruns during attack scenarios.
 ### 4.5 Operability and Runbook Insights
 Operational planning clarified likely failure modes and recovery paths. Below are some insights:
-Stateless design and idempotent ingestion allow safe redeployments and retries.
-Clearly defined severity levels reduce decision time for kill switches during incidents.
-Back-pressure (rate limiting) and kill switches allow controlled degradation rather than uncontrolled failure.
+* Stateless design and idempotent ingestion allow safe redeployments and retries.
+* Clearly defined severity levels reduce decision time for kill switches during incidents.
+* Back-pressure (rate limiting) and kill switches allow controlled degradation rather than uncontrolled failure.
 
 ## 5. Learning & Next Steps
 ### 5.1 Reflection on Formative Feedback

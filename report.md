@@ -335,17 +335,38 @@ To resolve the remaining "Amber" verdicts, we will prioritize:
 
 
 ## Appendix: File References
-Design & Architecture:<br> [docs/design-documents/ArchitectureDesignRecord.md](docs/design-documents/ArchitectureDesignRecord.md), [docs/design-documents/TrustModel.md](docs/design-documents/TrustModel.md), [docs/design-documents/ApiDocumentation.md](docs/design-documents/ApiDocumentation.md)
 
-Guardrails & Ethics:<br> [docs/guardrails_and_clause_control_test/clause-control-test.md](docs/guardrails_and_clause_control_test/clause-control-test.md), [docs/guardrails_and_clause_control_test/telemetry_matrix.md](docs/guardrails_and_clause_control_test/telemetry_matrix.md), [docs/guardrails_and_clause_control_test/ethics_debt_ledger.md](docs/guardrails_and_clause_control_test/ethics_debt_ledger.md)
+**Design & Architecture**
+* [`docs/design-documents/ArchitectureDesignRecord.md`](docs/design-documents/ArchitectureDesignRecord.md)
+* [`docs/design-documents/TrustModel.md`](docs/design-documents/TrustModel.md)
+* [`docs/design-documents/ApiDocumentation.md`](docs/design-documents/ApiDocumentation.md)
 
-Cost & Operability:<br> [docs/cost-operability/cost-model.md](docs/cost-operability/cost-model.md), [docs/cost-operability/kill_switches.md](docs/cost-operability/kill_switches.md), [docs/cost-operability/incident_response_playbook.md](docs/cost-operability/incident_response_playbook.md), [docs/cost-operability/scripts/emergency_terminate.sh](docs/cost-operability/scripts/emergency_terminate.sh)
+**Guardrails & Ethics**
+* [`docs/guardrails_and_clause_control_test/clause-control-test.md`](docs/guardrails_and_clause_control_test/clause-control-test.md)
+* [`docs/guardrails_and_clause_control_test/telemetry_matrix.md`](docs/guardrails_and_clause_control_test/telemetry_matrix.md)
+* [`docs/guardrails_and_clause_control_test/ethics_debt_ledger.md`](docs/guardrails_and_clause_control_test/ethics_debt_ledger.md)
 
-Reliability:<br> [docs/reliability-scaling/slo_alert_configuration.md](docs/reliability-scaling/slo_alert_configuration.md), [docs/reliability-scaling/chaos_load_test_notes.md](docs/reliability-scaling/chaos_load_test_notes.md), [docs/reliability-scaling/dr_runbook.md](docs/reliability-scaling/dr_runbook.md), [docs/reliability-scaling/idempotency_plan.md](docs/reliability-scaling/idempotency_plan.md)
+**Cost & Operability**
+* [`docs/cost-operability/cost-model.md`](docs/cost-operability/cost-model.md)
+* [`docs/cost-operability/kill_switches.md`](docs/cost-operability/kill_switches.md)
+* [`docs/cost-operability/incident_response_playbook.md`](docs/cost-operability/incident_response_playbook.md)
+* [`scripts/emergency_terminate.sh`](scripts/emergency_terminate.sh)
 
-Implementation:<br> [setup/lambda_code/ (LogProcessor.py, AggregateLogs.py)](setup/lambda_code/), [setup/http_server_setup/](setup/http_server_setup/)
+**Reliability**
+* [`docs/reliability-scaling/slo_alert_configuration.md`](docs/reliability-scaling/slo_alert_configuration.md)
+* [`docs/reliability-scaling/chaos_load_test_notes.md`](docs/reliability-scaling/chaos_load_test_notes.md)
+* [`docs/reliability-scaling/dr_runbook.md`](docs/reliability-scaling/dr_runbook.md)
+* [`docs/reliability-scaling/idempotency_plan.md`](docs/reliability-scaling/idempotency_plan.md)
 
-Testing:<br> [test/excluded_ip_test.py (Internal Traffic Exclusion)](test/excluded_ip_test.py), [test/academic_institution_not_flagged.py (Empty Chair)](test/academic_institution_not_flagged.py), [test/data_retention.py (Retention)](test/data_retention.py)
+**Implementation**
+* [`setup/lambda_code/`](setup/lambda_code/)
+* [`setup/http_server_setup/`](setup/http_server_setup/)
 
-GenAI:<br> [docs/ai_collaboration_log.md](docs/ai_collaboration_log.md)
+**Testing**
+* [`test/excluded_ip_test.py`](test/excluded_ip_test.py)
+* [`test/academic_institution_not_flagged.py`](test/academic_institution_not_flagged.py)
+* [`test/data_retention.py`](test/data_retention.py)
+
+**GenAI**
+* [`docs/ai_collaboration_log.md`](docs/ai_collaboration_log.md)
 

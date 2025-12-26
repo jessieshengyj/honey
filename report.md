@@ -325,7 +325,7 @@ We used Generative AI to speed up development, but treated it as an untrusted co
 * **Resilience & Cost:** ChatGPT designed our chaos experiments and caught a critical omission in our budget (EBS Root Volumes), preventing us from under-reporting costs.
 * **The Lesson:** AI often suggested "correct" but unscalable code (like synchronous API calls). We learned to explicitly prompt for high-volume constraints to avoid these naive implementations.
 ### 5.3 Next Steps
-To resolve the remaining "Amber" verdicts, we will prioritize:
+To resolve the remaining issues, we will prioritize:
 1. **Refactor Lifecycle:** Replace the expensive `AggregateLogs` scan with **DynamoDB Time-To-Live (TTL)** for zero-cost, serverless data expiry.
 2. **Async Enrichment:** Decouple `LogProcessor` from `ipinfo.io`. We will write raw logs first and use DynamoDB Streams to trigger enrichment, removing latency from the ingestion path.
 3. **Implement Timezone Fix:** Apply the `zoneinfo` logic detailed above to ensure precise 24-hour retention compliance year-round.

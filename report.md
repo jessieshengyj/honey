@@ -127,7 +127,7 @@ if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
 1. The test has been redesigned based on the feedback. A high-level explanation of the implementation can be found above in the description. 
 2. One thing not mentioned above is a pre-test check in the test to ensure that a prior failure cannot make a rerun meaningless, and that the test never tests against an unknown state. This is done by scanning the DynamoDB tables for residual test artefacts.
 
-**Red-bar status:** Green
+**Red-bar status:** Green* (Will need to refactor when the code is refactored to use TTLs in the future)
 
 ### 3.2 Telemetry Matrix Changes
 
@@ -328,9 +328,8 @@ We used Generative AI to speed up development, but treated it as an untrusted co
 To resolve the remaining issues, we will prioritize:
 1. **Refactor Lifecycle:** Replace the expensive `AggregateLogs` scan with **DynamoDB Time-To-Live (TTL)** for zero-cost, serverless data expiry.
 2. **Async Enrichment:** Decouple `LogProcessor` from `ipinfo.io`. We will write raw logs first and use DynamoDB Streams to trigger enrichment, removing latency from the ingestion path.
-3. **Implement Timezone Fix:** Apply the `zoneinfo` logic detailed above to ensure precise 24-hour retention compliance year-round.
-4. **Automated Harness:** Deprecate local scripts for a Terraform-based test harness that automatically validates guardrails on deployment.
-5. **Migrate IP subnet exclusion list:** Move the IP address exclusion list from the LogProcessor lambda to AWS Systems Manager Parameter Store.
+3. **Automated Harness:** Deprecate local scripts for a Terraform-based test harness that automatically validates guardrails on deployment.
+4. **Migrate IP subnet exclusion list:** Move the IP address exclusion list from the LogProcessor lambda to AWS Systems Manager Parameter Store.
 
 
 

@@ -337,36 +337,36 @@ To resolve the remaining issues, we will prioritize:
 ## Appendix: File References
 
 **Design & Architecture**
-* [`docs/design-documents/ArchitectureDesignRecord.md`](docs/design-documents/ArchitectureDesignRecord.md)
-* [`docs/design-documents/TrustModel.md`](docs/design-documents/TrustModel.md)
-* [`docs/design-documents/ApiDocumentation.md`](docs/design-documents/ApiDocumentation.md)
+* [`docs/design-documents/ArchitectureDesignRecord.md`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/docs/design-documents/ArchitectureDesignRecord.md)
+* [`docs/design-documents/TrustModel.md`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/docs/design-documents/TrustModel.md)
+* [`docs/design-documents/ApiDocumentation.md`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/docs/design-documents/ApiDocumentation.md)
 
 **Guardrails & Ethics**
-* [`docs/guardrails_and_clause_control_test/clause-control-test.md`](docs/guardrails_and_clause_control_test/clause-control-test.md)
-* [`docs/guardrails_and_clause_control_test/telemetry_matrix.md`](docs/guardrails_and_clause_control_test/telemetry_matrix.md)
-* [`docs/guardrails_and_clause_control_test/ethics_debt_ledger.md`](docs/guardrails_and_clause_control_test/ethics_debt_ledger.md)
+* [`docs/guardrails_and_clause_control_test/clause-control-test.md`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/docs/guardrails_and_clause_control_test/clause-control-test.md)
+* [`docs/guardrails_and_clause_control_test/telemetry_matrix.md`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/docs/guardrails_and_clause_control_test/telemetry_matrix.md)
+* [`docs/guardrails_and_clause_control_test/ethics_debt_ledger.md`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/docs/guardrails_and_clause_control_test/ethics_debt_ledger.md)
 
 **Cost & Operability**
-* [`docs/cost-operability/cost-model.md`](docs/cost-operability/cost-model.md)
-* [`docs/cost-operability/kill_switches.md`](docs/cost-operability/kill_switches.md)
-* [`docs/cost-operability/incident_response_playbook.md`](docs/cost-operability/incident_response_playbook.md)
-* [`scripts/emergency_terminate.sh`](scripts/emergency_terminate.sh)
+* [`docs/cost-operability/cost-model.md`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/docs/cost-operability/cost-model.md)
+* [`docs/cost-operability/kill_switches.md`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/docs/cost-operability/kill_switches.md)
+* [`docs/cost-operability/incident_response_playbook.md`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/docs/cost-operability/incident_response_playbook.md)
+* [`scripts/emergency_terminate.sh`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/scripts/emergency_terminate.sh)
 
 **Reliability**
-* [`docs/reliability-scaling/slo_alert_configuration.md`](docs/reliability-scaling/slo_alert_configuration.md)
-* [`docs/reliability-scaling/chaos_load_test_notes.md`](docs/reliability-scaling/chaos_load_test_notes.md)
-* [`docs/reliability-scaling/dr_runbook.md`](docs/reliability-scaling/dr_runbook.md)
-* [`docs/reliability-scaling/idempotency_plan.md`](docs/reliability-scaling/idempotency_plan.md)
+* [`docs/reliability-scaling/slo_alert_configuration.md`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/docs/reliability-scaling/slo_alert_configuration.md)
+* [`docs/reliability-scaling/chaos_load_test_notes.md`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/docs/reliability-scaling/chaos_load_test_notes.md)
+* [`docs/reliability-scaling/dr_runbook.md`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/docs/reliability-scaling/dr_runbook.md)
+* [`docs/reliability-scaling/idempotency_plan.md`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/docs/reliability-scaling/idempotency_plan.md)
 
 **Implementation**
-* [`setup/lambda_code/`](setup/lambda_code/)
-* [`setup/http_server_setup/`](setup/http_server_setup/)
+* [`setup/lambda_code/`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/tree/main/setup/lambda_code/)
+* [`setup/http_server_setup/`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/tree/main/setup/http_server_setup/)
 
 **Testing**
-* [`test/excluded_ip_test.py`](test/excluded_ip_test.py)
-* [`test/academic_institution_not_flagged.py`](test/academic_institution_not_flagged.py)
-* [`test/data_retention.py`](test/data_retention.py)
+* [`test/excluded_ip_test.py`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/test/excluded_ip_test.py)
+* [`test/academic_institution_not_flagged.py`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/test/academic_institution_not_flagged.py)
+* [`test/data_retention.py`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/test/data_retention.py)
 
 **GenAI**
-* [`docs/ai_collaboration_log.md`](docs/ai_collaboration_log.md)
+* [`docs/ai_collaboration_log.md`](https://github.students.cs.ubc.ca/CPSC436C-2025W-T1/capstone-vkjld/blob/main/docs/ai_collaboration_log.md)
 

@@ -91,10 +91,12 @@ Below are the most critical promises, enforcement points, a high-level descripti
 **Description of Test:** The test injects log events with a specific IP address. If there is a list of excluded IP subnets defined, then it verifies that a log event with an excluded IP address is not recorded into DynamoDB. Otherwise, it will try with a default IP address and ensure that the IP address is recorded into DynamoDB.
 
 **Major Test Changes (since code submission):**
-1. In the DailyAggregator Lambda, the code can be fixed by removing `current_env[env_key]` from … which will fix the aggregation bug found in the feedback.
+1. In the DailyAggregator Lambda, the code can be fixed by removing `current_env[env_key]` from:
+```python
 if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
         subnets_string = current_env["EXCLUDED_IP_SUBNETS"]
         subnets = []
+```
 2. If there is a list of excluded IP subnets, the test will read and decode the list into an array of subnets, then select an excluded IP address from the list of subnets. Otherwise, it will use a pre-set default IP address. This ensures that there is no longer manual input involved in the test.
 
 **Red-Bar Status:** Green
@@ -126,6 +128,7 @@ if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
 2. One thing not mentioned above is a pre-test check in the test to ensure that a prior failure cannot make a rerun meaningless, and that the test never tests against an unknown state. This is done by scanning the DynamoDB tables for residual test artefacts.
 
 **Red-bar status:** Green
+
 ### 3.2 Telemetry Matrix Changes
 
 ### 3.3 Ethics Debt Ledger Changes
@@ -202,19 +205,49 @@ if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
 if "EXCLUDED_IP_SUBNETS" in current_env:
     subnets_string = current_env["EXCLUDED_IP_SUBNETS"]
 ```
-* **Bug Fix:** Academic Institution Classification in Aggregator
-  * **Deficiency:** The `AggregateLogs.py` script does not have any logic where `env_key` was undefined, caused by copy-pasting code from a different Lambda function. This prevented the exclusion list from loading, meaning "friendly" IPs would not be purged as promised.
-  * **The Fix:** We removed the erroneous `env_key` reference. The aggregator now correctly loads `EXCLUDED_IP_SUBNETS` from the environment.
+* **Design Improvement:** Academic Institution Classification in Aggregator
+  * **Deficiency:** The `AggregateLogs.py` does not include any logic for re-classifying academic IPs, relying solely on the `malicious` flag set by `LogProcessor.py`. If a malicious IP was mistakenly labeled non-malicious by LogProcessor, this wouldn't be corrected at the aggregation stage.
+  * **The Fix:** We implement similar logic that was implemented in the LogProcessor, where we check whether the IP address is from an academic institution via a ASN and RDAP lookup.
+
+* **Manual Input Fix:** Manual Input in Test
+  * **Deficiency:** The `excluded_ip_test.py` explicitly uses a placeholder `"<ANY_IP_ADDRESS_IN_EXCLUSION_LIST>"`. This forces the developer to manually input an IP address, which introduces human error and undermines automated verification.
+  * **The Fix:** The manual input is removed by dynamically selecting an excluded IP address. Below describes the general process:
+    1. At the beginning of the test, assign a default IP address to the `ip_address` variable. This is used for testing when there are no excluded IP subnets, as described in the test in Section 3.1.1.
+    2. Get the environment variable for the LogProcessor Lambda via `get_function_configuration`.
+    3. Check that the environment variable `'EXCLUDED_IP_SUBNETS'` exists and isn't an empty string.
+    4. If true, the environment variable string is split into a list of subnets. A valid IP address is selected from one of the subnets and assigned to `ip_address`.
 ```python
-# Old Code (Broken)
-if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
-    subnets_string = current_env["EXCLUDED_IP_SUBNETS"]
+# New Code
+ip_address = "198.168.66.69" # Any random IP
+current_config = lambda_client.get_function_configuration(
+    FunctionName="LambdaProcessLogs"
+)
 
+current_env = current_config.get("Environment", {}).get("Variables", {})
 
-# New Code (Fixed)
+test_exclusion = False
+
 if "EXCLUDED_IP_SUBNETS" in current_env:
     subnets_string = current_env["EXCLUDED_IP_SUBNETS"]
+    subnets = []
+
+    for cidr in subnets_string.split(","):
+        cidr = cidr.strip()
+        if cidr:
+            try:
+                subnets.append(ipaddress.ip_network(cidr))
+            except ValueError:
+                # Ignore malformed entries
+                pass
+    if subnets:
+        test_exclusion = True
+        net = subnets[0]
+        if net.num_addresses == 1:  # /32
+            ip_address = str(net.network_address)
+        else:
+            ip_address = str(next(net.hosts()))
 ```
+
 * **Design Limitation:** DynamoDB Full Scans
   * **Provided Feedback:** "The AggregateLogs.py performs a full table scan (raw_table.scan()) on ParsedLogs to find items for aggregation and deletion. For a system designed to ingest potentially large volumes of attack data, this approach is highly inefficient, costly, and will not scale. It suggests a simplified understanding of DynamoDB's capabilities"
   * **Deficiency:** We implemented the daily purge using `DynamoDB.scan()`. As the feedback noted, this is an O(N) operation that becomes prohibitively expensive during a high-volume attack surge.

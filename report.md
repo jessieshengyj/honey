@@ -110,7 +110,7 @@ if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
 **Description of test:** The test injects a log event that uses an IP address tied to an academic institution. The test then asserts that the IP address is logged into DynamoDB, with a flag that indicates that it is non-malicious.
 
 **Major Test Changes (since code submission):**
-1. In the DailyAggregator Lambda, we implement API calls to `ipinfo.io` and `rdap.arin.net`, similar to the LogProcessor Lambda, to check and correctly label potentially misclassified IP addresses. To address the use of synchronous API calls, we plan to move to using a local cache and asynchronous enrichment, so log processing never blocks on external services. More details can be found under Section 5.1 "Syncrhonous External Calls"
+1. In the DailyAggregator Lambda, we implement API calls to `ipinfo.io` and `rdap.arin.net`, similar to the LogProcessor Lambda, to check and correctly label potentially misclassified IP addresses. To address the use of synchronous API calls, we plan to move to using a local cache and asynchronous enrichment, so log processing never blocks on external services. More details can be found under Section 5.1 "Synchronous External Calls"
 
 **Red-bar status:** Amber (due to inefficient API calls)
 

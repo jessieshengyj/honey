@@ -303,12 +303,13 @@ if "EXCLUDED_IP_SUBNETS" in current_env:
   * **Deficiency:** `test/excluded_ip_test.py`, `test/academic_institution_not_flagged.py`, and `test/data_retention.py` have no automation harness or CI wiring and exist only as Lambda handler scripts, severely limiting their utility.
   * **The Fix:** The project replaces ad-hoc, developer-run local scripts with a Terraform-managed automated test harness that is provisioned alongside the production infrastructure. It is version-controlled, reproducible, and deployed in the same environment as the system it validates.
   * **Analysis:** At deployment time, the test harness injects synthetic, controlled events into the system to actively verify that critical guardrails are enforced. Rather than relying on manual execution or implicit assumptions about correctness, the harness defines explicit guardrail tests as deployable resources that run whenever the system is created or updated. 
-* **Operational Risk:** Hardcoded Kill Switch
-  * **Deficiency:** Our `emergency_terminate.sh` script relies on hardcoded Instance IDs (e.g., `i-0e77`...). If we redeploy infrastructure, the IDs change, causing the kill switch to fail.
-  * **Analysis:** We identified that the script must be updated to use Dynamic Tagging. The corrected logic queries AWS for instances tagged `Project=HoneyThePooh` and `KillSwitch=true`, ensuring the script automatically discovers and terminates the correct active nodes regardless of deployment history.
+* **Operational Risk: Hardcoded Kill Switch**
+  * **Deficiency:** Our current `emergency_terminate.sh` script relies on hardcoded Instance IDs (e.g., `i-0e77...`). If we redeploy infrastructure, the IDs change, causing the kill switch to fail.
+  * **The Fix:** Our solution is to replace the static ID list with Dynamic Tagging. We have designed the new logic to utilize the AWS CLI to query for instances with the tags `Project=HoneyThePooh` and `KillSwitch=true`. This query will run at execution time to generate the target list dynamically, ensuring the script always targets the current deployment.
+  * **Analysis:** This strategy eliminates the fragility of the current implementation. By targeting persistent tags rather than temporary IDs that change with every deployment, the kill switch becomes reliable. This ensures that in a future "runaway cost" event, the operator can successfully terminate the cluster even if the underlying instances have been autoscaled or redeployed since the script was written.
 * **Data Integrity:** Timezone Handling (DST)
   * **Deficiency:** `LogProcessor.py` uses a fixed offset `(start_utc + PACIFIC_OFFSET)` which fails to account for Daylight Saving Time, leading to one-hour data discrepancies twice a year.
-  * **The Fix:** We must replace the hardcoded offset with the `zoneinfo` library to automatically handle DST transitions.
+  * **The Fix:** We replace the hardcoded offset with the `zoneinfo` library to automatically handle DST transitions.
 ```python
 # OLD (Fixed Offset - Flawed)
 start_pacific = (start_utc + PACIFIC_OFFSET).strftime("%Y-%m-%d %H:%M:%S")

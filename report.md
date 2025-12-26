@@ -75,10 +75,10 @@ We defined success by the system's ability to maintain strict operational SLOs w
 
 ## 3. Clause→Control→Test & Ethics
 
-This section highlights the system’s most critical promises and describes how they are actually enforced in code, where enforcement occurs in the stack, and whether each promise currently fails by design (red bar) to indicate that guardrails are missing. It also summarizes the telemetry changes required to ensure that only decision-justified signals are collected, making drift and silent regressions detectable while ensuring that privacy, retention, and exclusion guarantees are observable, testable, and auditable in production.
+This section highlights the system’s most critical promises, describing where enforcement occurs in the stack, and whether each red-bar test is red, amber, or green. It also summarizes the telemetry changes and ethics debt ledger changes that have been made since our last milestone.
 
 ### 3.1 Critical Promises, Enforcement Points, and Red-Bar Status
-Below are the most critical promises, enforcement points, a high-level description of the test, and red-bar test statuses.
+Below are the most critical promises, their enforcement points, a high-level description of the test, major changes, and red-bar test statuses.
 
 #### 3.1.1 Operational Actor Exclusion
 **Promise:** Legitimate operational actors (engineering, CI/CD, EC2 provisioning IPs) must not be ingested into the fraud dataset, and any previously ingested records must be removed.
@@ -91,13 +91,13 @@ Below are the most critical promises, enforcement points, a high-level descripti
 **Description of Test:** The test injects log events with a specific IP address. If there is a list of excluded IP subnets defined, then it verifies that a log event with an excluded IP address is not recorded into DynamoDB. Otherwise, it will try with a default IP address and ensure that the IP address is recorded into DynamoDB.
 
 **Major Test Changes (since code submission):**
-1. In the DailyAggregator Lambda, the code can be fixed by removing `current_env[env_key]` from:
+1. In the DailyAggregator Lambda, the code bug can be fixed by removing `current_env[env_key]` from:
 ```python
 if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
         subnets_string = current_env["EXCLUDED_IP_SUBNETS"]
         subnets = []
 ```
-2. If there is a list of excluded IP subnets, the test will read and decode the list into an array of subnets, then select an excluded IP address from the list of subnets. Otherwise, it will use a pre-set default IP address. This ensures that there is no longer manual input involved in the test.
+2. If there is a list of excluded IP subnets, the test will read and decode the list into an array of subnets, then select an excluded IP address from the list of subnets. Otherwise, it will use a pre-set default IP address. This ensures that there is no longer manual input involved in the test. More details can be found under Section 5.1 "Manual Input in Test".
 
 **Red-Bar Status:** Green
 
@@ -110,7 +110,7 @@ if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
 **Description of test:** The test injects a log event that uses an IP address tied to an academic institution. The test then asserts that the IP address is logged into DynamoDB, with a flag that indicates that it is non-malicious.
 
 **Major Test Changes (since code submission):**
-1. In the DailyAggregator Lambda, we implement API calls to `ipinfo.io` and `rdap.arin.net`, similar to the LogProcessor Lambda, to check and correctly label potentially misclassified IP addresses. To address the use of synchronous API calls, we plan to move to using a local cache and asynchronous enrichment, so log processing never blocks on external services.
+1. In the DailyAggregator Lambda, we implement API calls to `ipinfo.io` and `rdap.arin.net`, similar to the LogProcessor Lambda, to check and correctly label potentially misclassified IP addresses. To address the use of synchronous API calls, we plan to move to using a local cache and asynchronous enrichment, so log processing never blocks on external services. More details can be found under Section 5.1 "Syncrhonous External Calls"
 
 **Red-bar status:** Amber (due to inefficient API calls)
 
@@ -124,8 +124,8 @@ if "EXCLUDED_IP_SUBNETS" in current_env and current_env[env_key]:
 **Description of test:** The test injects expired raw data into the DynamoDB store containing raw data. The DailyAggregator Lambda is invoked, and the test verifies that the expired data is no longer stored and that the computed metrics are stored properly in the DynamoDB store with computed metrics. The test then does a clean-up of the necessary DynamoDB stores.
 
 **Major Test Changes (since code submission):**
-1. The test has been redesigned based on the feedback. A high-level explanation of the implementation can be found above in the description. 
-2. One thing not mentioned above is a pre-test check in the test to ensure that a prior failure cannot make a rerun meaningless, and that the test never tests against an unknown state. This is done by scanning the DynamoDB tables for residual test artefacts.
+1. The test has been redesigned based on the feedback. A high-level explanation of the implementation can be found above in the description as well as under Section 5.1 "Data Retention Clean Up". 
+2. One additional aspect not mentioned is a pre-test validation step that scans the DynamoDB tables for residual test artefacts, ensuring that a prior failed run cannot contaminate subsequent executions and that the test never runs against an unknown or polluted state.
 
 **Red-bar status:** Green* (Will need to refactor when the code is refactored to use TTLs in the future)
 
@@ -290,7 +290,7 @@ if "EXCLUDED_IP_SUBNETS" in current_env:
   * **Provided Feedback:** "The AggregateLogs.py performs a full table scan (raw_table.scan()) on ParsedLogs to find items for aggregation and deletion. For a system designed to ingest potentially large volumes of attack data, this approach is highly inefficient, costly, and will not scale. It suggests a simplified understanding of DynamoDB's capabilities"
   * **Deficiency:** We implemented the daily purge using `DynamoDB.scan()`. As the feedback noted, this is an O(N) operation that becomes prohibitively expensive during a high-volume attack surge.
   * **Analysis:** Regarding using **Time-To-Lives (TTLs)**, we agree that using TTLs rather than purges would be more efficient. We originally came to the decision of using a purge rather than TTLs due to mistakenly thinking that there would be edge cases where the daily aggregator would run twice on the same data, however as long as the daily aggregator time remains consistent day to day (which is a reasonable assumption to make), the daily purge is not needed and is less efficient that TTLs thus we agree that we should be using TTLs instead of performing a daily purge. Whilst we agree that table scans are inefficient, we believe this would be ok even in production as the expected traffic is not expected to be very high as described in the feedback. The traffic experienced by our MVP is exactly the traffic that will be received in our production as it is relying solely on scanners to generate traffic, which our MVP captures exactly thus this notion that this method will not be able to handle the traffic in production, as the amount of data generated will not increase as our MVP experiences the exact amount of traffic. We could have considered alternative flows such as sending the VPC flow logs to S3 then running AWS Athena to query those logs, however this not only increases complexity, it has other cost considerations with Athena since given the traffic we encountered we determined that we could run all of the processing via lambda free tier lowering the cost, and as we are only storing the aggregated data long term (the temporary logs are only stored for a day) this keeps our storage costs low too. The biggest determining factor was that we know exactly what our expected traffic is going to look like, thus we modeled our architecture keeping the cost low given the amount of traffic we expect, and whilst keeping the important summarized data easily accessible.
-* **Design Flaw:** DynamoDB Full Scans
+* **Design Flaw:** Environment Variable Exclusion List
   * **Provided Feedback:** "The `clause-control-test.md` clearly outlines the need for IP exclusion during daily aggregation. What specific code mechanism is intended to implement this, and if that mechanism relies on environment variables, how can you ensure they are correctly loaded and utilized across different Lambda functions?"
   * **Deficiency:** We implemented the exclusion list in an environment variable in a Lambda.
   * **The Fix:** We moved the excluded IP subnet configuration out of individual Lambda environment variables and into AWS Systems Manager Parameter Store, using a single, shared parameter (/config/excluded_ip_subnets) that all Lambdas can read at runtime. Each Lambda independently fetches and parses the subnet list when needed, making the configuration a centrally managed, auditable piece of infrastructure rather than a function-specific setting.
